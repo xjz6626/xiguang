@@ -1,0 +1,9 @@
+# Caddy 局域网 / 域名 HTTPS 反向代理模板（用于移动端浏览器 PWA 安装与安全 Cookie）
+# 若已使用 Tailscale，也可直接运行：tailscale serve --bg 8866
+
+rp.local {
+    tls internal
+    reverse_proxy 127.0.0.1:8866 {
+        flush_interval -1
+    }
+}

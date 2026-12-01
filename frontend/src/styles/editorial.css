@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root,
+html[data-accent="rose"] {
+  --bg-canvas: #faf8f5;
+  --bg-surface: #f4efea;
+  --bg-elevated: #ffffff;
+  --bg-user-bubble: #f6ece9;
+  --border-warm: #ebe3da;
+  --border-subtle: #f1ebe4;
+
+  --accent: #be4b62;
+  --accent-hover: #a63d53;
+  --accent-soft: #f9ecef;
+  --accent-ring: rgba(190, 75, 98, 0.22);
+  --accent-grad-end: #e08b9d;
+
+  --text-primary: #1f1a17;
+  --text-secondary: #5a4f49;
+  --text-action: #786b65;
+  --text-ooc: #9c928c;
+}
+
+html[data-accent="terracotta"] {
+  --accent: #c25e4a;
+  --accent-hover: #a94d3b;
+  --accent-soft: #faeeeb;
+  --accent-ring: rgba(194, 94, 74, 0.22);
+  --accent-grad-end: #e39b86;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Warm editorial prose typography */
+.rp-prose {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  font-size: 15.5px;
+  line-height: 1.92;
+  letter-spacing: 0.015em;
+  color: #362e29;
+}
+
+.rp-dialogue {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.rp-action {
+  color: var(--text-action);
+  font-style: italic;
+  font-family: "LXGW WenKai", "Kaiti SC", "STKaiti", "Noto Serif SC", Georgia, serif;
+}
+
+.rp-ooc {
+  color: var(--text-ooc);
+  font-size: 0.86rem;
+  font-family: "Noto Sans SC", sans-serif;
+}
+
+.warm-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-warm);
+  box-shadow: 0 6px 24px -10px rgba(62, 43, 34, 0.08);
+}
+
+.warm-shadow-soft {
+  box-shadow: 0 10px 32px -14px rgba(58, 42, 34, 0.12);
+}
+
+/* Instant < 16ms Boss Key Privacy Blur */
+html[data-privacy-blur="true"] .privacy-media {
+  filter: blur(26px) saturate(0.35) !important;
+  pointer-events: none;
+}
+
+html[data-privacy-blur="true"] .privacy-prose {
+  filter: blur(11px) !important;
+  user-select: none !important;
+}
+
+.privacy-media,
+.privacy-prose {
+  transition: filter 120ms ease-out;
+}
+
+/* Delicate warm scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 107, 101, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 107, 101, 0.4);
+}
