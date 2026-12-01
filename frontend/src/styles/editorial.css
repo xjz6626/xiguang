@@ -1,24 +1,80 @@
 @import "tailwindcss";
 
-:root,
-html[data-accent="rose"] {
-  --bg-canvas: #faf8f5;
-  --bg-surface: #f4efea;
-  --bg-elevated: #ffffff;
-  --bg-user-bubble: #f6ece9;
-  --border-warm: #ebe3da;
-  --border-subtle: #f1ebe4;
+/* `dark:` follows the resolved theme stamped on <html data-theme>, not just the OS */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* ------------------------------------------------------------------------- */
+/* Semantic design tokens                                                    */
+/* Components only use these roles (bg-card, text-ink-muted, border-line...). */
+/* Light / dark and the two accents swap values here, nowhere else.          */
+/* ------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --canvas: #faf8f5;
+  --surface: #f4efea;
+  --card: #ffffff;
+  --sunken: #faf6f1;
+  --field: #faf8f5;
+  --tint: #f2ece5;
+  --track: #ece5dc;
+  --pill: #ffffff;
+  --bubble: #f6ece9;
+  --scrim: rgba(31, 26, 23, 0.28);
+
+  /* Lines */
+  --line: #e8dfd5;
+  --line-soft: #efe8e0;
+  --line-strong: #d9ccc1;
+
+  /* Ink (text) scale */
+  --ink: #1f1a17;
+  --ink-soft: #4f433d;
+  --ink-muted: #5f524c;
+  --ink-subtle: #6f625b;
+  --ink-faint: #857870;
+  --ink-quiet: #988c86;
+  --ink-ghost: #aca099;
+
+  /* Roleplay prose */
+  --text-prose: #362e29;
+  --text-action: #786b65;
+  --text-ooc: #958a84;
+
+  /* Status (always paired with an icon or label) */
+  --success: #2f7350;
+  --success-soft: #eaf5ee;
+  --success-line: #cfe5d6;
+  --success-dot: #3e8e63;
+  --info: #2f5f94;
+  --info-soft: #ebf3fc;
+  --info-dot: #4a7bb8;
+  --warning: #985224;
+  --warning-soft: #fdf4ec;
+  --warning-line: #f0d3ba;
+  --danger: #ae3a50;
+  --danger-soft: #fceef1;
+  --danger-line: #f0cdd4;
+
+  /* Depth */
+  --shadow-card: 0 1px 2px rgba(62, 43, 34, 0.04), 0 6px 24px -10px rgba(62, 43, 34, 0.1);
+  --shadow-pop: 0 1px 2px rgba(62, 43, 34, 0.05), 0 18px 48px -16px rgba(58, 42, 34, 0.24);
+  --glow-1: rgba(224, 139, 157, 0.12);
+  --glow-2: rgba(233, 180, 120, 0.1);
+
+  /* Accent: rose (default) */
   --accent: #be4b62;
   --accent-hover: #a63d53;
   --accent-soft: #f9ecef;
   --accent-ring: rgba(190, 75, 98, 0.22);
   --accent-grad-end: #e08b9d;
+  --on-accent: #ffffff;
 
-  --text-primary: #1f1a17;
-  --text-secondary: #5a4f49;
-  --text-action: #786b65;
-  --text-ooc: #9c928c;
+  /* Prompt-cache zone meter: one-hue ordinal ramp (validated, see zone notes) */
+  --zone-2: #d07180;
+  --zone-3: #e196a0;
 }
 
 html[data-accent="terracotta"] {
@@ -27,59 +83,283 @@ html[data-accent="terracotta"] {
   --accent-soft: #faeeeb;
   --accent-ring: rgba(194, 94, 74, 0.22);
   --accent-grad-end: #e39b86;
+  --zone-2: #d17f6e;
+  --zone-3: #e09e90;
 }
 
-* {
-  box-sizing: border-box;
+/* Warm candlelit night: its own selected steps, not an inverted light theme */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #141110;
+  --surface: #1a1614;
+  --card: #211b18;
+  --sunken: #1a1513;
+  --field: #181311;
+  --tint: #2a2320;
+  --track: #2e2623;
+  --pill: #3b312d;
+  --bubble: #2c211f;
+  --scrim: rgba(5, 3, 2, 0.62);
+
+  --line: #342b27;
+  --line-soft: #2a2320;
+  --line-strong: #4a3f3a;
+
+  --ink: #f3ebe4;
+  --ink-soft: #e2d7ce;
+  --ink-muted: #c9bcb3;
+  --ink-subtle: #b0a299;
+  --ink-faint: #978a81;
+  --ink-quiet: #83776f;
+  --ink-ghost: #695e57;
+
+  --text-prose: #e9dfd7;
+  --text-action: #b9aba2;
+  --text-ooc: #8f837b;
+
+  --success: #86cda3;
+  --success-soft: #1b2a21;
+  --success-line: #2d4a38;
+  --success-dot: #6dbf8e;
+  --info: #95baea;
+  --info-soft: #1b2433;
+  --info-dot: #7fa8de;
+  --warning: #e8ac78;
+  --warning-soft: #2e2218;
+  --warning-line: #50392a;
+  --danger: #f28c9f;
+  --danger-soft: #351a20;
+  --danger-line: #5c2b35;
+
+  --shadow-card: inset 0 1px 0 rgba(255, 236, 222, 0.03), 0 8px 28px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pop: inset 0 1px 0 rgba(255, 236, 222, 0.04), 0 24px 60px -20px rgba(0, 0, 0, 0.78);
+  --glow-1: rgba(229, 127, 149, 0.07);
+  --glow-2: rgba(232, 160, 96, 0.05);
+
+  --accent: #e57f95;
+  --accent-hover: #ee9aab;
+  --accent-soft: #3a2127;
+  --accent-ring: rgba(229, 127, 149, 0.32);
+  --accent-grad-end: #f2a7b6;
+  --on-accent: #241014;
+
+  --zone-2: #b96678;
+  --zone-3: #955160;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+html[data-theme="dark"][data-accent="terracotta"] {
+  --accent: #e78e72;
+  --accent-hover: #efa68e;
+  --accent-soft: #3a241d;
+  --accent-ring: rgba(231, 142, 114, 0.32);
+  --accent-grad-end: #f3b29c;
+  --on-accent: #24130d;
+
+  --zone-2: #bc735c;
+  --zone-3: #985d4a;
 }
 
-/* Warm editorial prose typography */
-.rp-prose {
-  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
-  font-size: 15.5px;
-  line-height: 1.92;
-  letter-spacing: 0.015em;
-  color: #362e29;
+/* Load-bearing font stacks: `font-serif` must reach the Noto Serif SC webfont */
+@theme {
+  --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
 }
 
-.rp-dialogue {
-  color: var(--text-primary);
-  font-weight: 500;
+/* Expose the roles as Tailwind colors: bg-card, text-ink-muted, border-line/60 ... */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-sunken: var(--sunken);
+  --color-field: var(--field);
+  --color-tint: var(--tint);
+  --color-track: var(--track);
+  --color-pill: var(--pill);
+  --color-bubble: var(--bubble);
+  --color-scrim: var(--scrim);
+
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-strong: var(--line-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-quiet: var(--ink-quiet);
+  --color-ink-ghost: var(--ink-ghost);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-success-dot: var(--success-dot);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-dot: var(--info-dot);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ring: var(--accent-ring);
+  --color-on-accent: var(--on-accent);
+
+  --color-zone-1: var(--accent);
+  --color-zone-2: var(--zone-2);
+  --color-zone-3: var(--zone-3);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 }
 
-.rp-action {
-  color: var(--text-action);
-  font-style: italic;
-  font-family: "LXGW WenKai", "Kaiti SC", "STKaiti", "Noto Serif SC", Georgia, serif;
+/* ------------------------------------------------------------------------- */
+/* Base                                                                      */
+/* ------------------------------------------------------------------------- */
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Soft ambient lamplight behind the whole workbench */
+  body {
+    background-image:
+      radial-gradient(1100px 520px at 12% -8%, var(--glow-1), transparent 62%),
+      radial-gradient(900px 480px at 100% 0%, var(--glow-2), transparent 58%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+
+  #root {
+    background-color: transparent;
+  }
+
+  ::selection {
+    background-color: var(--accent-ring);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
-.rp-ooc {
-  color: var(--text-ooc);
-  font-size: 0.86rem;
-  font-family: "Noto Sans SC", sans-serif;
+/* Theme switch: briefly animate colors only, so normal hovers stay snappy */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    color 200ms ease,
+    fill 200ms ease,
+    box-shadow 260ms ease !important;
 }
 
-.warm-card {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-warm);
-  box-shadow: 0 6px 24px -10px rgba(62, 43, 34, 0.08);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
-.warm-shadow-soft {
-  box-shadow: 0 10px 32px -14px rgba(58, 42, 34, 0.12);
+@layer components {
+  /* ------------------------------------------------------------------------- */
+  /* Warm editorial prose                                                      */
+  /* ------------------------------------------------------------------------- */
+
+  .rp-prose {
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+    font-size: 15.5px;
+    line-height: 1.92;
+    letter-spacing: 0.015em;
+    color: var(--text-prose);
+    text-wrap: pretty;
+  }
+
+  .rp-dialogue {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .rp-action {
+    color: var(--text-action);
+    font-style: italic;
+    font-family: "LXGW WenKai", "Kaiti SC", "STKaiti", "Noto Serif SC", Georgia, serif;
+  }
+
+  .rp-ooc {
+    color: var(--text-ooc);
+    font-size: 0.86rem;
+    font-family: "Noto Sans SC", sans-serif;
+  }
+
+  /* ------------------------------------------------------------------------- */
+  /* Surfaces                                                                  */
+  /* ------------------------------------------------------------------------- */
+
+  .warm-card {
+    background-color: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+
+  .warm-shadow-soft {
+    box-shadow: var(--shadow-pop);
+  }
+
+  /* Frosted bar used by the sticky header */
+  .glass-bar {
+    background-color: color-mix(in oklab, var(--canvas) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  }
+
+  /* Accent gradient used by avatars, brand mark and progress fills */
+  .accent-gradient {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-grad-end) 100%);
+  }
+
+  .accent-gradient-x {
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent-grad-end) 100%);
+  }
+
+  /* Hairline that fades out at both ends */
+  .hairline-fade {
+    background: linear-gradient(90deg, transparent, var(--line) 18%, var(--line) 82%, transparent);
+  }
 }
 
-/* Instant < 16ms Boss Key Privacy Blur */
+/* ------------------------------------------------------------------------- */
+/* Instant < 16ms Boss Key Privacy Blur                                      */
+/* ------------------------------------------------------------------------- */
+
 html[data-privacy-blur="true"] .privacy-media {
   filter: blur(26px) saturate(0.35) !important;
   pointer-events: none;
@@ -95,7 +375,15 @@ html[data-privacy-blur="true"] .privacy-prose {
   transition: filter 120ms ease-out;
 }
 
-/* Delicate warm scrollbars */
+/* ------------------------------------------------------------------------- */
+/* Delicate warm scrollbars                                                  */
+/* ------------------------------------------------------------------------- */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--ink-subtle) 30%, transparent) transparent;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -106,10 +394,10 @@ html[data-privacy-blur="true"] .privacy-prose {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(120, 107, 101, 0.22);
+  background: color-mix(in oklab, var(--ink-subtle) 28%, transparent);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 107, 101, 0.4);
+  background: color-mix(in oklab, var(--ink-subtle) 50%, transparent);
 }

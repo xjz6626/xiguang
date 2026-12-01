@@ -63,9 +63,11 @@ export function ChatStage() {
   if (!sessionTree || !character) {
     return (
       <div className="flex flex-1 items-center justify-center p-8 text-center">
-        <div className="max-w-sm space-y-2">
-          <Feather className="mx-auto h-7 w-7 text-[var(--accent)]/70" />
-          <p className="font-serif text-base text-[#4F433D]">正在铺展你的私密叙事空间...</p>
+        <div className="max-w-sm space-y-3">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft ring-8 ring-accent-soft/40">
+            <Feather className="h-6 w-6 animate-pulse text-accent" />
+          </span>
+          <p className="font-serif text-base text-ink-soft">正在铺展你的私密叙事空间...</p>
         </div>
       </div>
     );
@@ -93,7 +95,7 @@ export function ChatStage() {
           })}
 
           {streaming.error && (
-            <div className="rounded-2xl border border-[#F0C8D0] bg-[#FDF2F4] px-4 py-3 text-xs text-[#A3364B]">
+            <div className="rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-xs text-danger">
               {streaming.error}
             </div>
           )}
@@ -103,9 +105,9 @@ export function ChatStage() {
       </div>
 
       {/* Warm Editorial Floating Composer */}
-      <div className="shrink-0 bg-gradient-to-t from-[#FAF8F5] via-[#FAF8F5]/95 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:px-8">
+      <div className="shrink-0 bg-gradient-to-t from-canvas via-canvas/95 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:px-8">
         <div className="mx-auto w-full max-w-[760px]">
-          <div className="warm-card warm-shadow-soft rounded-[24px] px-4 pb-3 pt-3 transition-shadow focus-within:border-[var(--accent)]/45 focus-within:ring-2 focus-within:ring-[var(--accent-ring)]">
+          <div className="warm-card warm-shadow-soft rounded-[24px] px-4 pb-3 pt-3 transition-[border-color,box-shadow] duration-200 focus-within:border-accent/45 focus-within:ring-4 focus-within:ring-accent-ring/60">
             <textarea
               ref={textareaRef}
               rows={2}
@@ -117,15 +119,15 @@ export function ChatStage() {
               }}
               onKeyDown={handleKeyDown}
               placeholder={`对 ${character.name} 说点什么，或用 *动作描写* 推进夜色...（Enter 发送，Shift+Enter 换行）`}
-              className="privacy-prose max-h-[180px] w-full resize-none bg-transparent text-[14.5px] leading-relaxed text-[#1F1A17] placeholder:text-[#ABA099] focus:outline-none"
+              className="privacy-prose max-h-[180px] w-full resize-none bg-transparent text-[14.5px] leading-relaxed text-ink placeholder:text-ink-ghost focus:outline-none"
             />
 
-            <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#F2EAE2] pt-2.5">
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-line-soft pt-2.5">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => insertWrap("*", "*")}
-                  className="rounded-full border border-[#EAE0D6] bg-[#FAF8F5] px-2.5 py-1 text-[11px] text-[#786B65] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                  className="rounded-full border border-line bg-field px-2.5 py-1 text-[11px] text-ink-subtle transition hover:border-accent/40 hover:text-accent"
                   title="插入 *动作描写*"
                 >
                   *动作*
@@ -133,7 +135,7 @@ export function ChatStage() {
                 <button
                   type="button"
                   onClick={() => insertWrap("“", "”")}
-                  className="rounded-full border border-[#EAE0D6] bg-[#FAF8F5] px-2.5 py-1 text-[11px] text-[#786B65] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                  className="rounded-full border border-line bg-field px-2.5 py-1 text-[11px] text-ink-subtle transition hover:border-accent/40 hover:text-accent"
                   title="插入 “台词”"
                 >
                   “台词”
@@ -141,10 +143,10 @@ export function ChatStage() {
                 <button
                   type="button"
                   onClick={() => setRightOpen(true, "context")}
-                  className="hidden items-center gap-1 rounded-full border border-[#EAE0D6] bg-[#FAF8F5] px-2.5 py-1 text-[11px] text-[#786B65] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)] sm:inline-flex"
+                  className="hidden items-center gap-1 rounded-full border border-line bg-field px-2.5 py-1 text-[11px] text-ink-subtle transition hover:border-accent/40 hover:text-accent sm:inline-flex"
                   title="编辑动态尾部 Author's Note"
                 >
-                  <Sparkles className="h-3 w-3 text-[var(--accent)]" />
+                  <Sparkles className="h-3 w-3 text-accent" />
                   Author&apos;s Note
                 </button>
               </div>
@@ -154,7 +156,7 @@ export function ChatStage() {
                   <button
                     type="button"
                     onClick={() => stopGeneration()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#3A302B] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-[#1F1A17]"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-canvas transition hover:bg-ink-soft active:scale-[0.97]"
                   >
                     <Square className="h-3 w-3 fill-current" />
                     停止
@@ -164,7 +166,7 @@ export function ChatStage() {
                     type="button"
                     onClick={handleSend}
                     disabled={!draft.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-medium text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-xs font-medium text-on-accent shadow-[0_6px_16px_-6px_var(--accent-ring)] transition hover:bg-accent-hover active:scale-[0.97] disabled:opacity-40 disabled:shadow-none"
                   >
                     <span>发送</span>
                     <ArrowUp className="h-3.5 w-3.5" />

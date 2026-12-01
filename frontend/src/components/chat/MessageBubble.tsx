@@ -75,7 +75,7 @@ function LoopingVideoCard({
   };
 
   return (
-    <div className="group/media relative overflow-hidden rounded-[18px] bg-[#EFE9E1]">
+    <div className="group/media relative overflow-hidden rounded-[18px] bg-tint">
       <video
         ref={videoRef}
         src={asset.url}
@@ -95,7 +95,7 @@ function LoopingVideoCard({
             type="button"
             onClick={toggleMute}
             title={muted ? "开启声音" : "静音"}
-            className="rounded-full bg-white/88 p-1.5 text-[#1F1A17] shadow-xs backdrop-blur-md transition hover:bg-white"
+            className="rounded-full bg-card/88 p-1.5 text-ink shadow-xs backdrop-blur-md transition hover:bg-card"
           >
             {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
@@ -103,7 +103,7 @@ function LoopingVideoCard({
             type="button"
             onClick={onFullscreen}
             title="一键全屏"
-            className="rounded-full bg-white/88 p-1.5 text-[#1F1A17] shadow-xs backdrop-blur-md transition hover:bg-white"
+            className="rounded-full bg-card/88 p-1.5 text-ink shadow-xs backdrop-blur-md transition hover:bg-card"
           >
             <Maximize2 className="h-3.5 w-3.5" />
           </button>
@@ -145,7 +145,7 @@ function ImmersiveMediaGrid({
         ) : (
           <div
             key={asset.id}
-            className="group/media relative overflow-hidden rounded-[18px] bg-[#EFE9E1]"
+            className="group/media relative overflow-hidden rounded-[18px] bg-tint"
           >
             <img
               src={asset.url}
@@ -167,9 +167,9 @@ function ImmersiveMediaGrid({
                     setRightOpen(true, "studio");
                   }}
                   title="以此图提交 NanoGPT Spicy 图生视频"
-                  className="inline-flex items-center gap-1 rounded-full bg-white/92 px-3 py-1 text-[11px] font-medium text-[#1F1A17] shadow-sm backdrop-blur-md transition hover:bg-white hover:text-[var(--accent)]"
+                  className="inline-flex items-center gap-1 rounded-full bg-card/92 px-3 py-1 text-[11px] font-medium text-ink shadow-sm backdrop-blur-md transition hover:bg-card hover:text-accent"
                 >
-                  <Film className="h-3 w-3 text-[var(--accent)]" />
+                  <Film className="h-3 w-3 text-accent" />
                   转视频
                 </button>
                 <button
@@ -179,7 +179,7 @@ function ImmersiveMediaGrid({
                     setLightboxAsset(asset);
                   }}
                   title="全屏灯箱"
-                  className="rounded-full bg-white/88 p-1.5 text-[#1F1A17] backdrop-blur-md transition hover:bg-white"
+                  className="rounded-full bg-card/88 p-1.5 text-ink backdrop-blur-md transition hover:bg-card"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
                 </button>
@@ -197,13 +197,13 @@ function JobShimmerCard({ job }: { job: MediaJob }) {
   const isFailed = job.status === "failed";
 
   return (
-    <div className="mt-4 overflow-hidden rounded-[18px] border border-[#EAE0D6] bg-gradient-to-br from-[#F9F4EE] via-[#F5ECE6] to-[#F2E6E2] p-4">
+    <div className="mt-4 overflow-hidden rounded-[18px] border border-line bg-gradient-to-br from-sunken via-sunken to-accent-soft p-4">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 font-medium text-[#4F433D]">
+        <div className="flex items-center gap-2 font-medium text-ink-soft">
           {isFailed ? (
-            <span className="h-2 w-2 rounded-full bg-[#B83B52]" />
+            <span className="h-2 w-2 rounded-full bg-danger" />
           ) : (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
           )}
           <span>
             {job.job_type === "video_gen" ? "🎬 Spicy 视频渲染" : "🎨 Runware 场景绘制"}
@@ -212,13 +212,13 @@ function JobShimmerCard({ job }: { job: MediaJob }) {
 
         <div className="flex items-center gap-1.5 text-[11px]">
           {!isFailed && (
-            <span className="tabular-nums text-[var(--accent)]">{job.progress_pct}%</span>
+            <span className="tabular-nums text-accent">{job.progress_pct}%</span>
           )}
           {isFailed ? (
             <button
               type="button"
               onClick={() => retryJob(job.id)}
-              className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[var(--accent)] border border-[#E5DBD0]"
+              className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-accent border border-line"
             >
               <RefreshCw className="h-3 w-3" />
               重试
@@ -227,7 +227,7 @@ function JobShimmerCard({ job }: { job: MediaJob }) {
             <button
               type="button"
               onClick={() => cancelJob(job.id)}
-              className="rounded-full px-2 py-0.5 text-[#8A7D76] hover:bg-white/60 hover:text-[#1F1A17]"
+              className="rounded-full px-2 py-0.5 text-ink-faint hover:bg-card/60 hover:text-ink"
             >
               取消
             </button>
@@ -235,18 +235,16 @@ function JobShimmerCard({ job }: { job: MediaJob }) {
         </div>
       </div>
 
-      <p className="mt-1.5 m-0 text-[11.5px] text-[#786B65]">
+      <p className="mt-1.5 m-0 text-[11.5px] text-ink-subtle">
         {isFailed ? job.error_message || "任务失败" : job.status_message}
       </p>
 
       {!isFailed && (
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/75">
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-card/75">
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="accent-gradient-x h-full rounded-full transition-all duration-500"
             style={{
               width: `${Math.max(10, job.progress_pct)}%`,
-              background:
-                "linear-gradient(90deg, var(--accent) 0%, var(--accent-grad-end) 100%)",
             }}
           />
         </div>
@@ -278,9 +276,9 @@ function InlineAudioBar({ swipeId }: { swipeId: string }) {
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="mt-3.5 rounded-2xl border border-[#ECE1D8] bg-[#FAF6F1] px-3.5 py-2.5 text-xs">
+    <div className="mt-3.5 rounded-2xl border border-line bg-sunken px-3.5 py-2.5 text-xs">
       {error ? (
-        <div className="flex items-center justify-between text-[#B03C52]">
+        <div className="flex items-center justify-between text-danger">
           <span>{error}</span>
           <button type="button" onClick={stop} className="p-0.5">
             <X className="h-3.5 w-3.5" />
@@ -293,7 +291,7 @@ function InlineAudioBar({ swipeId }: { swipeId: string }) {
               type="button"
               disabled={isLoading}
               onClick={togglePlayPause}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-2xs transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-2xs transition hover:bg-accent-hover disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -312,7 +310,7 @@ function InlineAudioBar({ swipeId }: { swipeId: string }) {
                   const ratio = (e.clientX - rect.left) / rect.width;
                   seek(ratio * duration);
                 }}
-                className="h-1.5 w-full cursor-pointer overflow-hidden rounded-full bg-[#E8DDD4]"
+                className="h-1.5 w-full cursor-pointer overflow-hidden rounded-full bg-accent-soft"
               >
                 <div
                   className="h-full rounded-full transition-all duration-150"
@@ -325,18 +323,18 @@ function InlineAudioBar({ swipeId }: { swipeId: string }) {
             </div>
 
             {isStreamingChunks && chunkTotal > 1 && (
-              <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent)]">
+              <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">
                 流式 {chunkIndex + 1}/{chunkTotal} 句
               </span>
             )}
 
             {emotionUsed && engineUsed === "indextts" && (
-              <span className="hidden shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] text-[#786B65] border border-[#EAE0D6] sm:inline">
+              <span className="hidden shrink-0 rounded-full bg-card px-2 py-0.5 text-[10px] text-ink-subtle border border-line sm:inline">
                 情绪:{emotionUsed}
               </span>
             )}
 
-            <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] text-[#786B65] border border-[#EAE0D6]">
+            <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-[10px] text-ink-subtle border border-line">
               {isLoading
                 ? "首句合成中..."
                 : engineUsed === "indextts"
@@ -344,7 +342,7 @@ function InlineAudioBar({ swipeId }: { swipeId: string }) {
                   : "Edge-TTS"}
             </span>
           </div>
-          {notice && <p className="m-0 text-[10.5px] text-[#8E817A]">{notice}</p>}
+          {notice && <p className="m-0 text-[10.5px] text-ink-faint">{notice}</p>}
         </div>
       )}
     </div>
@@ -438,14 +436,14 @@ export function MessageBubble({
         transition={{ duration: 0.2 }}
         className="group flex flex-col items-end"
       >
-        <div className="mb-1 flex items-center gap-2 pr-1 text-[11px] text-[#9A8E87]">
+        <div className="mb-1 flex items-center gap-2 pr-1 text-[11px] text-ink-quiet">
           <span>{persona?.name ?? "你"}</span>
           <span>{formatTimeShort(node.created_at)}</span>
         </div>
 
         <div
           onClick={() => setMobileActionsOpen((v) => !v)}
-          className="relative max-w-[88%] rounded-[20px] rounded-tr-md border border-[#EEDFD9] bg-[var(--bg-user-bubble)] px-5 py-3.5 sm:max-w-[78%]"
+          className="relative max-w-[88%] rounded-[20px] rounded-tr-md border border-accent/15 bg-bubble px-5 py-3.5 sm:max-w-[78%]"
         >
           {editing ? (
             <div className="space-y-2.5 min-w-[260px]">
@@ -453,20 +451,20 @@ export function MessageBubble({
                 value={editDraft}
                 onChange={(e) => setEditDraft(e.target.value)}
                 rows={4}
-                className="w-full rounded-xl border border-[#DFD2C8] bg-white px-3 py-2 text-sm text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line-strong bg-card px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="rounded-full px-3 py-1 text-xs text-[#786B65] hover:bg-black/5"
+                  className="rounded-full px-3 py-1 text-xs text-ink-subtle hover:bg-tint"
                 >
                   取消
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveEdit}
-                  className="rounded-full bg-[var(--accent)] px-3.5 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                  className="rounded-full bg-accent px-3.5 py-1 text-xs font-medium text-on-accent hover:bg-accent-hover"
                 >
                   保存
                 </button>
@@ -487,7 +485,7 @@ export function MessageBubble({
             type="button"
             onClick={handleStartEdit}
             title="编辑此消息"
-            className="rounded-full p-1.5 text-[#8E817A] hover:bg-[#EFE8E0] hover:text-[#1F1A17]"
+            className="rounded-full p-1.5 text-ink-faint hover:bg-tint hover:text-ink"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -495,7 +493,7 @@ export function MessageBubble({
             type="button"
             onClick={() => setForking((v) => !v)}
             title="从此节点分叉新剧情"
-            className="rounded-full p-1.5 text-[#8E817A] hover:bg-[#EFE8E0] hover:text-[var(--accent)]"
+            className="rounded-full p-1.5 text-ink-faint hover:bg-tint hover:text-accent"
           >
             <GitBranch className="h-3.5 w-3.5" />
           </button>
@@ -503,33 +501,33 @@ export function MessageBubble({
             type="button"
             onClick={() => deleteMessage(node.id)}
             title="删除此消息及后续分支"
-            className="rounded-full p-1.5 text-[#8E817A] hover:bg-[#FCECEE] hover:text-[#B9384F]"
+            className="rounded-full p-1.5 text-ink-faint hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {forking && (
-          <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[#EAE1D7] bg-white px-3 py-2 shadow-sm">
+          <div className="mt-2 flex items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2 shadow-sm">
             <input
               type="text"
               value={branchName}
               onChange={(e) => setBranchName(e.target.value)}
               placeholder="输入新分支名称..."
-              className="w-44 bg-transparent text-xs text-[#1F1A17] placeholder:text-[#A89C96] focus:outline-none"
+              className="w-44 bg-transparent text-xs text-ink placeholder:text-ink-ghost focus:outline-none"
               onKeyDown={(e) => e.key === "Enter" && handleConfirmFork()}
             />
             <button
               type="button"
               onClick={handleConfirmFork}
-              className="rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs text-white"
+              className="rounded-full bg-accent px-2.5 py-1 text-xs text-on-accent"
             >
               分叉
             </button>
             <button
               type="button"
               onClick={() => setForking(false)}
-              className="p-1 text-[#9C928C] hover:text-[#1F1A17]"
+              className="p-1 text-ink-quiet hover:text-ink"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -553,24 +551,20 @@ export function MessageBubble({
             <img
               src={character.avatar_url}
               alt={character.name}
-              className="privacy-media h-8 w-8 rounded-full border border-[#E8DED3] object-cover"
+              className="privacy-media h-8 w-8 rounded-full border border-line object-cover"
             />
           ) : (
             <div
-              className="privacy-media flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-white shadow-xs"
-              style={{
-                background:
-                  "linear-gradient(135deg, var(--accent) 0%, var(--accent-grad-end) 100%)",
-              }}
+              className="accent-gradient privacy-media flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-on-accent shadow-xs"
             >
               {character.name.slice(0, 1)}
             </div>
           )}
           <div className="flex items-baseline gap-2">
-            <span className="text-sm font-medium text-[#1F1A17]">
+            <span className="text-sm font-medium text-ink">
               {character.name}
             </span>
-            <span className="text-[11px] text-[#9E928C]">
+            <span className="text-[11px] text-ink-quiet">
               {formatTimeShort(activeSwipe?.created_at ?? node.created_at)}
             </span>
           </div>
@@ -580,10 +574,10 @@ export function MessageBubble({
           <button
             type="button"
             onClick={() => setShowMetrics((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE3DA] bg-white/80 px-2.5 py-0.5 text-[11px] text-[#7D6F68] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-0.5 text-[11px] text-ink-subtle transition hover:border-accent/40 hover:text-accent"
           >
             <span>缓存 {formatPercent(activeSwipe.cache_hit_ratio)}</span>
-            <span className="text-[#C8BCB4]">·</span>
+            <span className="text-line-strong">·</span>
             <span className="tabular-nums">
               {formatUsd(activeSwipe.estimated_cost_usd)}
             </span>
@@ -602,17 +596,17 @@ export function MessageBubble({
               value={editDraft}
               onChange={(e) => setEditDraft(e.target.value)}
               rows={8}
-              className="w-full rounded-2xl border border-[#DFD2C8] bg-[#FCF9F6] px-4 py-3 font-serif text-sm leading-relaxed text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-2xl border border-line-strong bg-field px-4 py-3 font-serif text-sm leading-relaxed text-ink focus:border-accent focus:outline-none"
             />
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#9A8E88]">
+              <span className="text-[11px] text-ink-quiet">
                 保存后自动重新分流纯台词、画词与状态卡片
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs text-[#786B65] hover:bg-[#F4EFEA]"
+                  className="inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs text-ink-subtle hover:bg-tint"
                 >
                   <X className="h-3.5 w-3.5" />
                   取消
@@ -620,7 +614,7 @@ export function MessageBubble({
                 <button
                   type="button"
                   onClick={handleSaveEdit}
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                  className="inline-flex items-center gap-1 rounded-full bg-accent px-4 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
                 >
                   <Check className="h-3.5 w-3.5" />
                   保存并刷新
@@ -664,12 +658,12 @@ export function MessageBubble({
           )}
         >
           {swipes.length > 1 && (
-            <div className="mr-1 inline-flex items-center rounded-full border border-[#E7DDD3] bg-white px-1 py-0.5 text-xs text-[#6B5E57]">
+            <div className="mr-1 inline-flex items-center rounded-full border border-line bg-card px-1 py-0.5 text-xs text-ink-subtle">
               <button
                 type="button"
                 onClick={() => handleSwipeDelta(-1)}
                 disabled={streaming.active}
-                className="rounded-full p-1 hover:bg-[#F5EFEA] hover:text-[var(--accent)] disabled:opacity-40"
+                className="rounded-full p-1 hover:bg-tint hover:text-accent disabled:opacity-40"
                 title="上一个版本"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -681,7 +675,7 @@ export function MessageBubble({
                 type="button"
                 onClick={() => handleSwipeDelta(1)}
                 disabled={streaming.active}
-                className="rounded-full p-1 hover:bg-[#F5EFEA] hover:text-[var(--accent)] disabled:opacity-40"
+                className="rounded-full p-1 hover:bg-tint hover:text-accent disabled:opacity-40"
                 title="下一个版本"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -697,8 +691,8 @@ export function MessageBubble({
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition disabled:opacity-40",
               isSpeakingThis
-                ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                : "border-[#EAE0D7] bg-white/90 text-[#6B5E57] hover:border-[var(--accent)]/35 hover:text-[var(--accent)]"
+                ? "border-accent/45 bg-accent-soft font-medium text-accent"
+                : "border-line bg-card/90 text-ink-subtle hover:border-accent/35 hover:text-accent"
             )}
             title={
               activeSwipe.spoken_text
@@ -723,7 +717,7 @@ export function MessageBubble({
               openIllustrateForSwipe(activeSwipe.id, activeSwipe.visual_cue ?? "");
               setRightOpen(true, "studio");
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE0D7] bg-white/90 px-2.5 py-1 text-xs text-[#6B5E57] transition hover:border-[var(--accent)]/35 hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs text-ink-subtle transition hover:border-accent/35 hover:text-accent"
             title="打开 Runware 画室（Civitai 大模型 + LoRA + NanoGPT 画词润色）"
           >
             <Palette className="h-3.5 w-3.5" />
@@ -736,7 +730,7 @@ export function MessageBubble({
               type="button"
               onClick={() => regenerateMessage(node.id)}
               disabled={streaming.active}
-              className="inline-flex items-center gap-1 rounded-full border border-[#EAE0D7] bg-white/90 px-2.5 py-1 text-xs text-[#6B5E57] transition hover:border-[var(--accent)]/35 hover:text-[var(--accent)] disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs text-ink-subtle transition hover:border-accent/35 hover:text-accent disabled:opacity-40"
               title="重抽一个新版本（追加 Swipe）"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -748,7 +742,7 @@ export function MessageBubble({
           <button
             type="button"
             onClick={() => setForking((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-full border border-[#EAE0D7] bg-white/90 px-2.5 py-1 text-xs text-[#6B5E57] transition hover:border-[var(--accent)]/35 hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-card/90 px-2.5 py-1 text-xs text-ink-subtle transition hover:border-accent/35 hover:text-accent"
             title="从此节点分叉新故事线"
           >
             <GitBranch className="h-3.5 w-3.5" />
@@ -758,7 +752,7 @@ export function MessageBubble({
           <button
             type="button"
             onClick={handleStartEdit}
-            className="rounded-full border border-transparent p-1.5 text-[#8A7D76] hover:border-[#EAE0D7] hover:bg-white hover:text-[#1F1A17]"
+            className="rounded-full border border-transparent p-1.5 text-ink-faint hover:border-line hover:bg-card hover:text-ink"
             title="编辑原文"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -767,7 +761,7 @@ export function MessageBubble({
           <button
             type="button"
             onClick={() => setShowMetrics((v) => !v)}
-            className="rounded-full border border-transparent p-1.5 text-[#8A7D76] hover:border-[#EAE0D7] hover:bg-white hover:text-[var(--accent)]"
+            className="rounded-full border border-transparent p-1.5 text-ink-faint hover:border-line hover:bg-card hover:text-accent"
             title="查看 Token 缓存命中与花费详情"
           >
             <BarChart3 className="h-3.5 w-3.5" />
@@ -777,7 +771,7 @@ export function MessageBubble({
             <button
               type="button"
               onClick={() => deleteMessage(node.id)}
-              className="rounded-full border border-transparent p-1.5 text-[#8A7D76] hover:bg-[#FCECEE] hover:text-[#B9384F]"
+              className="rounded-full border border-transparent p-1.5 text-ink-faint hover:bg-danger-soft hover:text-danger"
               title="删除节点"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -787,27 +781,27 @@ export function MessageBubble({
       )}
 
       {forking && (
-        <div className="mt-2 flex items-center gap-2 rounded-2xl border border-[#EAE1D7] bg-white px-3.5 py-2 shadow-sm">
-          <GitBranch className="h-3.5 w-3.5 text-[var(--accent)]" />
+        <div className="mt-2 flex items-center gap-2 rounded-2xl border border-line bg-card px-3.5 py-2 shadow-sm">
+          <GitBranch className="h-3.5 w-3.5 text-accent" />
           <input
             type="text"
             value={branchName}
             onChange={(e) => setBranchName(e.target.value)}
             placeholder="为新故事分支起个名字..."
-            className="w-48 bg-transparent text-xs text-[#1F1A17] placeholder:text-[#A89C96] focus:outline-none"
+            className="w-48 bg-transparent text-xs text-ink placeholder:text-ink-ghost focus:outline-none"
             onKeyDown={(e) => e.key === "Enter" && handleConfirmFork()}
           />
           <button
             type="button"
             onClick={handleConfirmFork}
-            className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+            className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-on-accent hover:bg-accent-hover"
           >
             在此分叉
           </button>
           <button
             type="button"
             onClick={() => setForking(false)}
-            className="p-1 text-[#9C928C] hover:text-[#1F1A17]"
+            className="p-1 text-ink-quiet hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -815,39 +809,39 @@ export function MessageBubble({
       )}
 
       {showMetrics && activeSwipe && (
-        <div className="mt-2.5 w-full rounded-2xl border border-[#EAE1D7] bg-[#FAF6F1] px-4 py-3 text-xs text-[#645750]">
+        <div className="mt-2.5 w-full rounded-2xl border border-line bg-sunken px-4 py-3 text-xs text-ink-muted">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="font-medium text-[#3F3530]">护缓存账单与模型指标</span>
+            <span className="font-medium text-ink-soft">护缓存账单与模型指标</span>
             <button
               type="button"
               onClick={() => setShowMetrics(false)}
-              className="rounded-full p-0.5 text-[#9A8E88] hover:text-[#1F1A17]"
+              className="rounded-full p-0.5 text-ink-quiet hover:text-ink"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="rounded-xl bg-white/85 px-3 py-2">
-              <div className="text-[10px] text-[#9A8E88]">输入 / 缓存命中</div>
-              <div className="mt-0.5 font-medium tabular-nums text-[#1F1A17]">
+            <div className="rounded-xl bg-card/85 px-3 py-2">
+              <div className="text-[10px] text-ink-quiet">输入 / 缓存命中</div>
+              <div className="mt-0.5 font-medium tabular-nums text-ink">
                 {activeSwipe.prompt_tokens} / {activeSwipe.cached_tokens}
               </div>
             </div>
-            <div className="rounded-xl bg-white/85 px-3 py-2">
-              <div className="text-[10px] text-[#9A8E88]">缓存命中率</div>
-              <div className="mt-0.5 font-medium tabular-nums text-[var(--accent)]">
+            <div className="rounded-xl bg-card/85 px-3 py-2">
+              <div className="text-[10px] text-ink-quiet">缓存命中率</div>
+              <div className="mt-0.5 font-medium tabular-nums text-accent">
                 {formatPercent(activeSwipe.cache_hit_ratio)}
               </div>
             </div>
-            <div className="rounded-xl bg-white/85 px-3 py-2">
-              <div className="text-[10px] text-[#9A8E88]">输出 / 预估费用</div>
-              <div className="mt-0.5 font-medium tabular-nums text-[#1F1A17]">
+            <div className="rounded-xl bg-card/85 px-3 py-2">
+              <div className="text-[10px] text-ink-quiet">输出 / 预估费用</div>
+              <div className="mt-0.5 font-medium tabular-nums text-ink">
                 {activeSwipe.completion_tokens} · {formatUsd(activeSwipe.estimated_cost_usd)}
               </div>
             </div>
-            <div className="rounded-xl bg-white/85 px-3 py-2">
-              <div className="text-[10px] text-[#9A8E88]">静态前缀指纹</div>
-              <div className="mt-0.5 font-mono text-[11px] text-[#5F524C]">
+            <div className="rounded-xl bg-card/85 px-3 py-2">
+              <div className="text-[10px] text-ink-quiet">静态前缀指纹</div>
+              <div className="mt-0.5 font-mono text-[11px] text-ink-muted">
                 {activeSwipe.prefix_hash ?? "—"}
               </div>
             </div>

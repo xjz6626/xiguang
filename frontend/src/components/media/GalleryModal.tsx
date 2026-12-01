@@ -51,7 +51,7 @@ export function GalleryModal({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/35 p-3 backdrop-blur-xs sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-3 backdrop-blur-xs sm:p-6">
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -59,19 +59,19 @@ export function GalleryModal({
             className="warm-card flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-[26px]"
           >
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE7DE] px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-soft px-5 py-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="font-serif text-base font-medium text-[#1F1A17]">
+                <Sparkles className="h-4 w-4 text-accent" />
+                <h2 className="font-serif text-base font-medium text-ink">
                   私密视觉画廊
                 </h2>
-                <span className="rounded-full bg-[#F4EFEA] px-2.5 py-0.5 text-[11px] text-[#786B65]">
+                <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] text-ink-subtle">
                   {displayed.length} 件资产
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-full bg-[#EFE8E0] p-1 text-xs">
+                <div className="inline-flex rounded-full bg-tint p-1 text-xs">
                   {(
                     [
                       { id: "all", label: "全部" },
@@ -87,8 +87,8 @@ export function GalleryModal({
                       className={cn(
                         "rounded-full px-3 py-1 text-[11.5px] transition",
                         filter === t.id
-                          ? "bg-white font-medium text-[var(--accent)] shadow-2xs"
-                          : "text-[#786B65] hover:text-[#1F1A17]"
+                          ? "bg-pill font-medium text-accent shadow-2xs"
+                          : "text-ink-subtle hover:text-ink"
                       )}
                     >
                       {t.label}
@@ -99,7 +99,7 @@ export function GalleryModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-full p-1.5 text-[#8A7D76] hover:bg-[#F4EFEA] hover:text-[#1F1A17]"
+                  className="rounded-full p-1.5 text-ink-faint hover:bg-tint hover:text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -109,12 +109,12 @@ export function GalleryModal({
             {/* Grid */}
             <div className="flex-1 overflow-y-auto p-5">
               {loading ? (
-                <div className="flex h-full items-center justify-center text-xs text-[#8A7D76]">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-[var(--accent)]" />
+                <div className="flex h-full items-center justify-center text-xs text-ink-faint">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" />
                   正在加载画廊...
                 </div>
               ) : displayed.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center text-center text-xs text-[#9A8E88]">
+                <div className="flex h-full flex-col items-center justify-center text-center text-xs text-ink-quiet">
                   <ImageIcon className="mb-2.5 h-8 w-8 opacity-40" />
                   <p className="m-0">暂无媒体资产，在对话中点击「绘此场景」或「转视频」即可收藏于此。</p>
                 </div>
@@ -127,7 +127,7 @@ export function GalleryModal({
                         setLightboxAsset(asset);
                         onClose();
                       }}
-                      className="group relative aspect-[3/4] cursor-pointer overflow-hidden rounded-[18px] border border-[#EAE0D6] bg-[#EFE8E0]"
+                      className="group relative aspect-[3/4] cursor-pointer overflow-hidden rounded-[18px] border border-line bg-tint"
                     >
                       {asset.media_type === "video" ? (
                         <video
@@ -165,12 +165,12 @@ export function GalleryModal({
                             e.stopPropagation();
                             handleToggleFav(asset.id);
                           }}
-                          className="pointer-events-auto rounded-full bg-white/85 p-1.5 text-[#786B65] backdrop-blur-sm transition hover:bg-white hover:text-[var(--accent)]"
+                          className="pointer-events-auto rounded-full bg-card/85 p-1.5 text-ink-subtle backdrop-blur-sm transition hover:bg-card hover:text-accent"
                         >
                           <Heart
                             className={cn(
                               "h-3.5 w-3.5",
-                              favorites[asset.id] && "fill-[var(--accent)] text-[var(--accent)]"
+                              favorites[asset.id] && "fill-accent text-accent"
                             )}
                           />
                         </button>

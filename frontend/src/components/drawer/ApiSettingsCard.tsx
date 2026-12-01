@@ -113,14 +113,14 @@ export function ApiSettingsCard() {
   return (
     <form onSubmit={handleSave} className="warm-card rounded-2xl p-4 space-y-3 text-xs">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
-          <KeyRound className="h-3.5 w-3.5 text-[var(--accent)]" />
+        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+          <KeyRound className="h-3.5 w-3.5 text-accent" />
           API 密钥、代理与 PIN 锁（热生效）
         </span>
         <button
           type="button"
           onClick={() => setShowSecrets((v) => !v)}
-          className="inline-flex items-center gap-1 text-[11px] text-[#8A7D76] hover:text-[#1F1A17]"
+          className="inline-flex items-center gap-1 text-[11px] text-ink-faint hover:text-ink"
         >
           {showSecrets ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           {showSecrets ? "隐藏" : "明文"}
@@ -130,18 +130,18 @@ export function ApiSettingsCard() {
       {/* NanoGPT API Key */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-[#5F524C]">NanoGPT API Key（对话 + 画词 + Spicy 视频）</span>
+          <span className="text-ink-muted">NanoGPT API Key（对话 + 画词 + Spicy 视频）</span>
           <div className="flex items-center gap-1.5">
             {current?.nanogpt_api_key_set && (
               <>
-                <span className="font-mono text-[10px] text-[#3E7B5A]">
+                <span className="font-mono text-[10px] text-success">
                   {current.nanogpt_api_key_masked}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleClearSecret("nanogpt_api_key")}
                   title="清除已保存的 NanoGPT Key"
-                  className="text-[#A49892] hover:text-[#B04558]"
+                  className="text-ink-quiet hover:text-danger"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -159,14 +159,14 @@ export function ApiSettingsCard() {
                 ? "留空保持现有密钥不变，输入则覆盖..."
                 : "粘贴 NanoGPT API Key..."
             }
-            className="flex-1 rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-1.5 font-mono text-[11.5px] text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+            className="flex-1 rounded-xl border border-line bg-field px-3 py-1.5 font-mono text-[11.5px] text-ink focus:border-accent focus:outline-none"
           />
           <button
             type="button"
             onClick={handleTestNanoGPT}
             disabled={testing}
             title="经本地代理测试 NanoGPT 连通性"
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E5DBD0] bg-white px-2.5 py-1 text-[11px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)] disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-card px-2.5 py-1 text-[11px] text-ink-muted hover:border-accent/40 hover:text-accent disabled:opacity-50"
           >
             {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : <PlugZap className="h-3 w-3" />}
             测试
@@ -177,18 +177,18 @@ export function ApiSettingsCard() {
       {/* Runware API Key */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-[#5F524C]">Runware API Key（Civitai 大模型 + LoRA 生图）</span>
+          <span className="text-ink-muted">Runware API Key（Civitai 大模型 + LoRA 生图）</span>
           <div className="flex items-center gap-1.5">
             {current?.runware_api_key_set && (
               <>
-                <span className="font-mono text-[10px] text-[#3E7B5A]">
+                <span className="font-mono text-[10px] text-success">
                   {current.runware_api_key_masked}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleClearSecret("runware_api_key")}
                   title="清除已保存的 Runware Key"
-                  className="text-[#A49892] hover:text-[#B04558]"
+                  className="text-ink-quiet hover:text-danger"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -205,28 +205,28 @@ export function ApiSettingsCard() {
               ? "留空保持现有密钥不变，输入则覆盖..."
               : "粘贴 Runware API Key..."
           }
-          className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-1.5 font-mono text-[11.5px] text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+          className="w-full rounded-xl border border-line bg-field px-3 py-1.5 font-mono text-[11.5px] text-ink focus:border-accent focus:outline-none"
         />
       </div>
 
       {/* Proxy & Fast Model */}
       <div className="grid grid-cols-2 gap-2 pt-0.5">
         <div className="space-y-1">
-          <span className="block text-[11px] text-[#5F524C]">外部 API 代理</span>
+          <span className="block text-[11px] text-ink-muted">外部 API 代理</span>
           <input
             value={proxyUrl}
             onChange={(e) => setProxyUrl(e.target.value)}
             placeholder="http://127.0.0.1:7897"
-            className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-[11px]"
+            className="w-full rounded-xl border border-line bg-field px-2.5 py-1.5 font-mono text-[11px]"
           />
         </div>
         <div className="space-y-1">
-          <span className="block text-[11px] text-[#5F524C]">画词润色模型</span>
+          <span className="block text-[11px] text-ink-muted">画词润色模型</span>
           <input
             value={fastModel}
             onChange={(e) => setFastModel(e.target.value)}
             placeholder="deepseek-chat"
-            className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-[11px]"
+            className="w-full rounded-xl border border-line bg-field px-2.5 py-1.5 font-mono text-[11px]"
           />
         </div>
       </div>
@@ -235,15 +235,15 @@ export function ApiSettingsCard() {
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="inline-flex items-center gap-1 text-[#5F524C]">
-              <Shield className="h-3 w-3 text-[var(--accent)]" />
+            <span className="inline-flex items-center gap-1 text-ink-muted">
+              <Shield className="h-3 w-3 text-accent" />
               PIN 锁
             </span>
             {current?.pin_enabled && (
               <button
                 type="button"
                 onClick={() => handleClearSecret("app_pin")}
-                className="text-[10px] text-[#B04558] hover:underline"
+                className="text-[10px] text-danger hover:underline"
               >
                 关闭 PIN
               </button>
@@ -255,24 +255,24 @@ export function ApiSettingsCard() {
             value={pinDraft}
             onChange={(e) => setPinDraft(e.target.value)}
             placeholder={current?.pin_enabled ? "已开启 (输入新 PIN)" : "设置数字 PIN"}
-            className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 text-[11px]"
+            className="w-full rounded-xl border border-line bg-field px-2.5 py-1.5 text-[11px]"
           />
         </div>
 
         <div className="space-y-1">
-          <span className="block text-[11px] text-[#5F524C]">显存自动释放 (秒, 0常驻)</span>
+          <span className="block text-[11px] text-ink-muted">显存自动释放 (秒, 0常驻)</span>
           <input
             type="number"
             min={0}
             max={86400}
             value={idleUnloadSec}
             onChange={(e) => setIdleUnloadSec(parseInt(e.target.value || "0", 10))}
-            className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 text-[11px]"
+            className="w-full rounded-xl border border-line bg-field px-2.5 py-1.5 text-[11px]"
           />
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-between text-[11px] text-[#5F524C]">
+      <label className="flex cursor-pointer items-center justify-between text-[11px] text-ink-muted">
         <span>启动服务时自动预热 IndexTTS-2.5</span>
         <input
           type="checkbox"
@@ -286,8 +286,8 @@ export function ApiSettingsCard() {
         <div
           className={
             feedback.ok
-              ? "flex items-center gap-1.5 rounded-xl bg-[#F0F8F2] px-3 py-1.5 text-[11px] text-[#2F6E49]"
-              : "rounded-xl bg-[#FDF2F4] px-3 py-1.5 text-[11px] text-[#A3364B]"
+              ? "flex items-center gap-1.5 rounded-xl bg-success-soft px-3 py-1.5 text-[11px] text-success"
+              : "rounded-xl bg-danger-soft px-3 py-1.5 text-[11px] text-danger"
           }
         >
           {feedback.ok && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
@@ -298,7 +298,7 @@ export function ApiSettingsCard() {
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] py-2 font-medium text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent py-2 font-medium text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
       >
         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
         保存配置（立即生效）

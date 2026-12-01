@@ -220,15 +220,15 @@ export function StudioPanel() {
   return (
     <div className="space-y-4 text-xs">
       {/* Mode Switcher: Runware Image vs NanoGPT Spicy Video */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#ECE5DC] p-1">
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-track p-1">
         <button
           type="button"
           onClick={() => setStudioMode("image")}
           className={cn(
             "inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 font-medium transition",
             studioMode === "image"
-              ? "bg-white text-[var(--accent)] shadow-2xs"
-              : "text-[#786B65] hover:text-[#1F1A17]"
+              ? "bg-pill text-accent shadow-2xs"
+              : "text-ink-subtle hover:text-ink"
           )}
         >
           <Palette className="h-3.5 w-3.5" />
@@ -240,8 +240,8 @@ export function StudioPanel() {
           className={cn(
             "inline-flex items-center justify-center gap-1.5 rounded-xl py-1.5 font-medium transition",
             studioMode === "video"
-              ? "bg-white text-[var(--accent)] shadow-2xs"
-              : "text-[#786B65] hover:text-[#1F1A17]"
+              ? "bg-pill text-accent shadow-2xs"
+              : "text-ink-subtle hover:text-ink"
           )}
         >
           <Film className="h-3.5 w-3.5" />
@@ -250,7 +250,7 @@ export function StudioPanel() {
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-[#F0C8D0] bg-[#FDF2F4] px-3 py-2 text-[11.5px] text-[#A3364B]">
+        <div className="rounded-2xl border border-danger-line bg-danger-soft px-3 py-2 text-[11.5px] text-danger">
           {error}
         </div>
       )}
@@ -261,11 +261,11 @@ export function StudioPanel() {
           {/* Civitai Checkpoint Selection */}
           <div className="warm-card rounded-2xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[#1F1A17]">Civitai 大模型（Checkpoint AIR）</span>
+              <span className="font-medium text-ink">Civitai 大模型（Checkpoint AIR）</span>
               <button
                 type="button"
                 onClick={() => setShowAddPreset((v) => !v)}
-                className="inline-flex items-center gap-0.5 text-[11px] text-[var(--accent)] hover:underline"
+                className="inline-flex items-center gap-0.5 text-[11px] text-accent hover:underline"
               >
                 <Plus className="h-3 w-3" />
                 管理预设
@@ -277,7 +277,7 @@ export function StudioPanel() {
               onChange={(e) => {
                 if (e.target.value !== "__custom__") setModelAirId(e.target.value);
               }}
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-2 text-xs text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-2.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
             >
               {checkpoints.map((cp) => (
                 <option key={cp.id} value={cp.air_id}>
@@ -291,15 +291,15 @@ export function StudioPanel() {
               value={modelAirId}
               onChange={(e) => setModelAirId(e.target.value)}
               placeholder="例如: civitai:827184@1190596"
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-1.5 font-mono text-[11px] text-[#4F433D] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-3 py-1.5 font-mono text-[11px] text-ink-soft focus:border-accent focus:outline-none"
             />
 
             {showAddPreset && (
               <form
                 onSubmit={handleSaveCivitaiPreset}
-                className="space-y-2 rounded-xl border border-[#EAE0D6] bg-[#FAF6F1] p-2.5"
+                className="space-y-2 rounded-xl border border-line bg-sunken p-2.5"
               >
-                <div className="flex items-center justify-between text-[11px] font-medium text-[#5F524C]">
+                <div className="flex items-center justify-between text-[11px] font-medium text-ink-muted">
                   <span>新增 Civitai 模型 / LoRA 收藏</span>
                   <div className="flex gap-1">
                     {(["checkpoint", "lora"] as const).map((t) => (
@@ -309,7 +309,7 @@ export function StudioPanel() {
                         onClick={() => setPresetType(t)}
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[10px]",
-                          presetType === t ? "bg-[var(--accent)] text-white" : "bg-white text-[#786B65]"
+                          presetType === t ? "bg-accent text-on-accent" : "bg-card text-ink-subtle"
                         )}
                       >
                         {t === "checkpoint" ? "大模型" : "LoRA"}
@@ -322,18 +322,18 @@ export function StudioPanel() {
                   value={presetName}
                   onChange={(e) => setPresetName(e.target.value)}
                   placeholder="显示名称（如：柔光电影 LoRA）"
-                  className="w-full rounded-lg border border-[#E5DBD0] bg-white px-2.5 py-1 text-[11px]"
+                  className="w-full rounded-lg border border-line bg-card px-2.5 py-1 text-[11px]"
                 />
                 <input
                   required
                   value={presetAir}
                   onChange={(e) => setPresetAir(e.target.value)}
                   placeholder="Civitai AIR（如：civitai:12345@67890）"
-                  className="w-full rounded-lg border border-[#E5DBD0] bg-white px-2.5 py-1 font-mono text-[11px]"
+                  className="w-full rounded-lg border border-line bg-card px-2.5 py-1 font-mono text-[11px]"
                 />
                 {presetType === "lora" && (
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-[#786B65]">默认权重：{presetWeight.toFixed(2)}</span>
+                    <span className="text-ink-subtle">默认权重：{presetWeight.toFixed(2)}</span>
                     <input
                       type="range"
                       min={0}
@@ -349,13 +349,13 @@ export function StudioPanel() {
                   <button
                     type="button"
                     onClick={() => setShowAddPreset(false)}
-                    className="rounded-full px-2.5 py-0.5 text-[11px] text-[#786B65]"
+                    className="rounded-full px-2.5 py-0.5 text-[11px] text-ink-subtle"
                   >
                     收起
                   </button>
                   <button
                     type="submit"
-                    className="rounded-full bg-[var(--accent)] px-3 py-0.5 text-[11px] font-medium text-white"
+                    className="rounded-full bg-accent px-3 py-0.5 text-[11px] font-medium text-on-accent"
                   >
                     保存预设
                   </button>
@@ -366,7 +366,7 @@ export function StudioPanel() {
 
           {/* Multi-LoRA Stack with Individual Weight Sliders */}
           <div className="warm-card rounded-2xl p-3.5 space-y-2.5">
-            <span className="block font-medium text-[#1F1A17]">
+            <span className="block font-medium text-ink">
               LoRA 挂载与权重调节（支持多叠加）
             </span>
 
@@ -393,8 +393,8 @@ export function StudioPanel() {
                         className={cn(
                           "rounded-full border px-2.5 py-0.5 text-[11px] transition",
                           mounted
-                            ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                            : "border-[#E5DBD0] bg-[#FAF8F5] text-[#6B5E57] hover:border-[var(--accent)]/40"
+                            ? "border-accent/50 bg-accent-soft font-medium text-accent"
+                            : "border-line bg-field text-ink-subtle hover:border-accent/40"
                         )}
                       >
                         {mounted ? "✓ " : "+ "}
@@ -404,7 +404,7 @@ export function StudioPanel() {
                         type="button"
                         onClick={() => deleteCivitaiResource(lr.id)}
                         title="删除预设"
-                        className="p-0.5 text-[#B5A9A2] hover:text-[#B04558]"
+                        className="p-0.5 text-ink-ghost hover:text-danger"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -419,7 +419,7 @@ export function StudioPanel() {
                 value={customLoraAir}
                 onChange={(e) => setCustomLoraAir(e.target.value)}
                 placeholder="手动挂载 LoRA AIR（civitai:...@...）"
-                className="flex-1 rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-[11px] focus:border-[var(--accent)] focus:outline-none"
+                className="flex-1 rounded-xl border border-line bg-field px-2.5 py-1.5 font-mono text-[11px] focus:border-accent focus:outline-none"
               />
               <button
                 type="button"
@@ -428,7 +428,7 @@ export function StudioPanel() {
                   handleAddLoraPreset(customLoraAir.trim(), customLoraAir.trim(), 0.8);
                   setCustomLoraAir("");
                 }}
-                className="rounded-xl border border-[#E5DBD0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                className="rounded-xl border border-line bg-card px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:border-accent/40 hover:text-accent"
               >
                 挂载
               </button>
@@ -439,14 +439,14 @@ export function StudioPanel() {
                 {selectedLoras.map((l, idx) => (
                   <div
                     key={l.air_id}
-                    className="rounded-xl border border-[#EFE7DE] bg-[#FAF6F1] px-3 py-2"
+                    className="rounded-xl border border-line-soft bg-sunken px-3 py-2"
                   >
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="truncate font-medium text-[#3F3530]">
+                      <span className="truncate font-medium text-ink-soft">
                         {l.name || l.air_id}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-medium text-[var(--accent)]">
+                        <span className="font-mono font-medium text-accent">
                           {l.weight.toFixed(2)}
                         </span>
                         <button
@@ -454,7 +454,7 @@ export function StudioPanel() {
                           onClick={() =>
                             setSelectedLoras((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="text-[#9A8E88] hover:text-[#B04558]"
+                          className="text-ink-quiet hover:text-danger"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -483,12 +483,12 @@ export function StudioPanel() {
           {/* Prompt Editor + NanoGPT Fast Model AI Enhancer */}
           <div className="warm-card rounded-2xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-[#1F1A17]">画面提示词（Prompt）</span>
+              <span className="font-medium text-ink">画面提示词（Prompt）</span>
               <div className="flex items-center gap-1.5">
                 <select
                   value={stylePreset}
                   onChange={(e) => setStylePreset(e.target.value as any)}
-                  className="rounded-full border border-[#E5DBD0] bg-[#FAF8F5] px-2 py-0.5 text-[10.5px] text-[#5F524C]"
+                  className="rounded-full border border-line bg-field px-2 py-0.5 text-[10.5px] text-ink-muted"
                 >
                   <option value="semi_realistic">半写实</option>
                   <option value="anime">二次元</option>
@@ -498,7 +498,7 @@ export function StudioPanel() {
                   type="button"
                   onClick={handleEnhance}
                   disabled={enhancing || !resolvedSwipeId}
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent transition hover:bg-accent hover:text-on-accent disabled:opacity-50"
                   title="调用 NanoGPT 轻量模型将本条动作与状态栏场景一键润色为英文画词"
                 >
                   {enhancing ? (
@@ -516,7 +516,7 @@ export function StudioPanel() {
               value={draftPositivePrompt}
               onChange={(e) => setDraftPrompts(e.target.value)}
               placeholder="点击气泡上的「绘此场景」自动带入，或点击右上角「AI 润色」转译为英文画词..."
-              className="privacy-prose w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 leading-relaxed text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="privacy-prose w-full rounded-xl border border-line bg-field px-3 py-2 leading-relaxed text-ink focus:border-accent focus:outline-none"
             />
 
             {/* Aspect Ratio Presets */}
@@ -529,8 +529,8 @@ export function StudioPanel() {
                   className={cn(
                     "rounded-xl border py-1.5 text-[11px] transition",
                     aspectId === p.id
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                      : "border-[#E6DCD2] bg-[#FAF8F5] text-[#6B5E57] hover:bg-white"
+                      ? "border-accent bg-accent-soft font-medium text-accent"
+                      : "border-line bg-field text-ink-subtle hover:bg-card"
                   )}
                 >
                   {p.label}
@@ -542,7 +542,7 @@ export function StudioPanel() {
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
-              className="flex w-full items-center justify-between pt-1 text-[11px] text-[#8A7D76] hover:text-[#1F1A17]"
+              className="flex w-full items-center justify-between pt-1 text-[11px] text-ink-faint hover:text-ink"
             >
               <span className="inline-flex items-center gap-1">
                 <SlidersHorizontal className="h-3 w-3" />
@@ -552,28 +552,28 @@ export function StudioPanel() {
             </button>
 
             {showAdvanced && (
-              <div className="space-y-2.5 border-t border-[#EFE7DE] pt-2.5">
+              <div className="space-y-2.5 border-t border-line-soft pt-2.5">
                 <textarea
                   rows={2}
                   value={draftNegativePrompt}
                   onChange={(e) => setDraftPrompts(draftPositivePrompt, e.target.value)}
                   placeholder="Negative Prompt..."
-                  className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 text-[11px]"
+                  className="w-full rounded-xl border border-line bg-field px-2.5 py-1.5 text-[11px]"
                 />
                 <div className="grid grid-cols-3 gap-2 text-[11px]">
                   <label className="space-y-1">
-                    <span className="text-[#8A7D76]">Steps</span>
+                    <span className="text-ink-faint">Steps</span>
                     <input
                       type="number"
                       min={4}
                       max={50}
                       value={steps}
                       onChange={(e) => setSteps(parseInt(e.target.value || "28", 10))}
-                      className="w-full rounded-lg border border-[#E5DBD0] bg-[#FAF8F5] px-2 py-1"
+                      className="w-full rounded-lg border border-line bg-field px-2 py-1"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[#8A7D76]">CFG</span>
+                    <span className="text-ink-faint">CFG</span>
                     <input
                       type="number"
                       step={0.5}
@@ -581,17 +581,17 @@ export function StudioPanel() {
                       max={15}
                       value={cfgScale}
                       onChange={(e) => setCfgScale(parseFloat(e.target.value || "6.5"))}
-                      className="w-full rounded-lg border border-[#E5DBD0] bg-[#FAF8F5] px-2 py-1"
+                      className="w-full rounded-lg border border-line bg-field px-2 py-1"
                     />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[#8A7D76]">Seed (可选)</span>
+                    <span className="text-ink-faint">Seed (可选)</span>
                     <input
                       type="text"
                       value={seedInput}
                       onChange={(e) => setSeedInput(e.target.value.replace(/\D/g, ""))}
                       placeholder="随机"
-                      className="w-full rounded-lg border border-[#E5DBD0] bg-[#FAF8F5] px-2 py-1"
+                      className="w-full rounded-lg border border-line bg-field px-2 py-1"
                     />
                   </label>
                 </div>
@@ -602,7 +602,7 @@ export function StudioPanel() {
               type="button"
               onClick={handleSubmitImage}
               disabled={submitting || !resolvedSwipeId}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] py-2.5 text-xs font-medium text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-2.5 text-xs font-medium text-on-accent shadow-xs transition hover:bg-accent-hover disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -619,27 +619,27 @@ export function StudioPanel() {
       {studioMode === "video" && (
         <div className="warm-card rounded-2xl p-4 space-y-3.5">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-[#1F1A17]">NanoGPT Spicy 图生视频</span>
-            <span className="text-[10.5px] text-[#8E817A]">后台持久化轮询 · 刷新不中断</span>
+            <span className="font-medium text-ink">NanoGPT Spicy 图生视频</span>
+            <span className="text-[10.5px] text-ink-faint">后台持久化轮询 · 刷新不中断</span>
           </div>
 
           {/* Source Image Preview */}
           {activeSourceImage ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-[#EAE0D6] bg-[#FAF6F1] p-2.5">
+            <div className="flex items-center gap-3 rounded-2xl border border-line bg-sunken p-2.5">
               <img
                 src={activeSourceImage.thumbnail_url ?? activeSourceImage.url}
                 alt="源图预览"
                 className="privacy-media h-16 w-16 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium text-[#1F1A17]">已选定源画幅</div>
-                <div className="mt-0.5 text-[10.5px] text-[#8E817A]">
+                <div className="truncate font-medium text-ink">已选定源画幅</div>
+                <div className="mt-0.5 text-[10.5px] text-ink-faint">
                   {activeSourceImage.width ?? "—"} × {activeSourceImage.height ?? "—"} · 本地自动转 Base64 安全提交
                 </div>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-[#E2D8CC] p-5 text-center text-[#8E817A]">
+            <div className="rounded-2xl border border-dashed border-line-strong p-5 text-center text-ink-faint">
               <ImageIcon className="mx-auto mb-1.5 h-5 w-5 opacity-55" />
               请先用 Runware 绘制一张场景图，或点击对话流中任意图片的「🎬 转视频」角标。
             </div>
@@ -655,7 +655,7 @@ export function StudioPanel() {
                   className={cn(
                     "h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition",
                     activeSourceImage?.id === img.id
-                      ? "border-[var(--accent)]"
+                      ? "border-accent"
                       : "border-transparent opacity-70 hover:opacity-100"
                   )}
                 >
@@ -671,7 +671,7 @@ export function StudioPanel() {
 
           {/* Model Toggle: wan-22-spicy vs ltx-2.3-spicy */}
           <div className="space-y-1.5">
-            <span className="text-[11px] text-[#6B5E57]">视频生成模型（走代理）</span>
+            <span className="text-[11px] text-ink-subtle">视频生成模型（走代理）</span>
             <div className="grid grid-cols-2 gap-2">
               {(["wan-22-spicy", "ltx-2.3-spicy"] as const).map((m) => (
                 <button
@@ -681,8 +681,8 @@ export function StudioPanel() {
                   className={cn(
                     "rounded-xl border px-3 py-2 text-left transition",
                     videoModel === m
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                      : "border-[#E6DCD2] bg-[#FAF8F5] text-[#5F524C]"
+                      ? "border-accent bg-accent-soft font-medium text-accent"
+                      : "border-line bg-field text-ink-muted"
                   )}
                 >
                   <div className="font-mono text-[11px]">{m}</div>
@@ -697,15 +697,15 @@ export function StudioPanel() {
           {/* Motion Prompt */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#6B5E57]">动态与镜头提示词（Motion Prompt）</span>
-              <span className="text-[10.5px] text-[#8E817A]">时长：{durationSec}s</span>
+              <span className="text-[11px] text-ink-subtle">动态与镜头提示词（Motion Prompt）</span>
+              <span className="text-[10.5px] text-ink-faint">时长：{durationSec}s</span>
             </div>
             <textarea
               rows={3}
               value={motionPrompt}
               onChange={(e) => setMotionPrompt(e.target.value)}
               placeholder="描述画面中的呼吸、微风、表情变化与缓慢推镜..."
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 leading-relaxed text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-3 py-2 leading-relaxed text-ink focus:border-accent focus:outline-none"
             />
             <div className="flex flex-wrap gap-1">
               {["微风轻拂呼吸感", "暖光缓慢推镜", "含笑低眸细节"].map((label, idx) => (
@@ -713,7 +713,7 @@ export function StudioPanel() {
                   key={label}
                   type="button"
                   onClick={() => setMotionPrompt(MOTION_HINTS[idx])}
-                  className="rounded-full border border-[#E6DCD2] bg-[#FAF8F5] px-2 py-0.5 text-[10.5px] text-[#786B65] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                  className="rounded-full border border-line bg-field px-2 py-0.5 text-[10.5px] text-ink-subtle hover:border-accent/40 hover:text-accent"
                 >
                   {label}
                 </button>
@@ -728,8 +728,8 @@ export function StudioPanel() {
                   className={cn(
                     "rounded-full border px-3 py-0.5 text-[11px]",
                     durationSec === d
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[#E6DCD2] bg-[#FAF8F5] text-[#6B5E57]"
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-field text-ink-subtle"
                   )}
                 >
                   {d} 秒循环
@@ -742,7 +742,7 @@ export function StudioPanel() {
             type="button"
             onClick={handleSubmitVideo}
             disabled={submitting || !activeSourceImage}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] py-2.5 text-xs font-medium text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-accent py-2.5 text-xs font-medium text-on-accent shadow-xs transition hover:bg-accent-hover disabled:opacity-50"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
             提交 {videoModel} 异步渲染
@@ -753,7 +753,7 @@ export function StudioPanel() {
       {/* Recent Async Job Queue */}
       {recentJobs.length > 0 && (
         <div className="warm-card rounded-2xl p-3.5 space-y-2">
-          <span className="block text-[11px] font-medium text-[#5F524C]">
+          <span className="block text-[11px] font-medium text-ink-muted">
             后台媒体任务队列（断网/刷新不中断）
           </span>
           <div className="space-y-2">
@@ -762,10 +762,10 @@ export function StudioPanel() {
               return (
                 <div
                   key={job.id}
-                  className="rounded-xl border border-[#EFE7DE] bg-[#FAF6F1] px-3 py-2 text-[11px]"
+                  className="rounded-xl border border-line-soft bg-sunken px-3 py-2 text-[11px]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-[#3F3530]">
+                    <span className="truncate font-medium text-ink-soft">
                       {job.job_type === "video_gen" ? "🎬 视频" : "🎨 生图"} · {job.status_message || job.status}
                     </span>
                     <div className="flex shrink-0 items-center gap-1">
@@ -773,7 +773,7 @@ export function StudioPanel() {
                         <button
                           type="button"
                           onClick={() => cancelJob(job.id)}
-                          className="rounded-full px-1.5 py-0.5 text-[10px] text-[#8E817A] hover:text-[#B04558]"
+                          className="rounded-full px-1.5 py-0.5 text-[10px] text-ink-faint hover:text-danger"
                         >
                           取消
                         </button>
@@ -782,7 +782,7 @@ export function StudioPanel() {
                         <button
                           type="button"
                           onClick={() => retryJob(job.id)}
-                          className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] text-[var(--accent)] border border-[#E6DCD2]"
+                          className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[10px] text-accent border border-line"
                         >
                           <RefreshCw className="h-2.5 w-2.5" />
                           重试
@@ -791,7 +791,7 @@ export function StudioPanel() {
                     </div>
                   </div>
                   {isActive && (
-                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#E8DDD4]">
+                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-accent-soft">
                       <div
                         className="h-full rounded-full transition-all duration-300"
                         style={{
@@ -802,7 +802,7 @@ export function StudioPanel() {
                     </div>
                   )}
                   {job.error_message && (
-                    <p className="mt-1 m-0 text-[10.5px] text-[#B03C52]">{job.error_message}</p>
+                    <p className="mt-1 m-0 text-[10.5px] text-danger">{job.error_message}</p>
                   )}
                 </div>
               );
