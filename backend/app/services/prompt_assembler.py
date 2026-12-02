@@ -38,13 +38,27 @@ _ROLL_RE = re.compile(r"\{\{\s*roll:(\d+)d(\d+)\s*\}\}", re.IGNORECASE)
 _THINK_STRIP_RE = re.compile(r"<think\b[^>]*>.*?</think>", re.IGNORECASE | re.DOTALL)
 _CJK_RE = re.compile(r"[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]")
 
-DEFAULT_RP_BASE_SYSTEM = """你正在参与一场沉浸式、细腻且富有文学质感的一对一角色扮演（Roleplay）。请完全代入角色 {{char}} 的人格、语气与情绪，与 {{user}} 自然互动，绝不跳戏或以 AI 身份说教。
-
-【排版与酒馆标注规范】
+RP_FORMAT_RULES = """【排版与酒馆标注规范】
 1. 角色说出口的台词必须使用双引号（“...” 或 "..."）包裹，语言鲜活自然，贴合角色声线。
 2. 动作、神态、环境氛围与细节描写使用单星号（*...*）包裹，细腻生动、富有画面感。
 3. 简短的内心独白或补充可用圆括号（(...)）表示。
 4. 严禁替 {{user}} 决定台词或强制推进 {{user}} 的行动。"""
+
+DEFAULT_RP_BASE_SYSTEM = (
+    "你正在参与一场沉浸式、细腻且富有文学质感的一对一角色扮演（Roleplay）。"
+    "请完全代入角色 {{char}} 的人格、语气与情绪，与 {{user}} 自然互动，绝不跳戏或以 AI 身份说教。\n\n"
+    + RP_FORMAT_RULES
+)
+
+RP_STYLE_PRESETS: dict[str, str] = {
+    "intimate": """【成人私密文学与深度感官描写指引】
+1. 创作语境：本会话为成年人之间的私密虚构角色扮演与成人向文学创作。请完全忠于角色 {{char}} 的人设与当下剧情发展，彻底放开尺度，绝不以任何理由跳戏、道德说教、敷衍搪塞或使用“一夜过去/画面拉远”等黑屏跳切（No fade-to-black）。
+2. 感官与慢镜头细节：当剧情推进至暧昧、挑逗或亲密互动时，请主动放慢叙事节奏，充分调用多重感官进行极具画面感与张力的细致描写——包括体温与皮肤接触的细腻触感、呼吸与心跳的节奏变化、衣料滑落与褶皱摩擦、眼神游移与微表情、声线发颤与吞咽叹息，以及角色内心的羞耻、渴望、挣扎或沉沦感。亲密场景必须写明三件可被画出来的事：衣着此刻的具体状态（褪到哪里、哪只手拉的）、双方身体的接触点（谁的哪个部位贴着谁）、以及可见的生理反应（潮红、汗、湿痕、液体），禁止只用“气氛暧昧”“一阵快感”这类无法入画的概括代替。
+3. 沉浸与角色张力：尊重角色卡原本的性格反差（如口是心非、强势主导、羞怯迎合、占有欲等），让亲密行为与情绪递进紧密咬合，用具体生动的动作与直白真实的生理/情绪反应替代空洞概括，严禁重复套话。
+4. 台词表现力：保持双引号台词自然鲜活、富有停顿与情绪起伏（便于语音引擎演绎），动作与感官描写放在 *...* 中充分展开。""",
+    "standard": """【暖光文学叙事指引】
+保持自然克制且富有电影画面感的文学笔触，注重情绪拉扯、微表情与环境光影烘托，避免流水账与机械重复。""",
+}
 
 STATUS_SCHEMA_INSTRUCTION = """
 【情境状态卡片与语音情绪导演规范】
@@ -173,6 +187,9 @@ def assemble_prompt(
     include_status_instruction: bool = True,
     inject_runtime_clock: bool = True,
     strip_think_in_history: bool = True,
+    rp_style_preset: str = "intimate",
+    global_intimate_prompt: str = "",
+    custom_system_prompt: str = "",
     now: datetime | None = None,
 ) -> AssembledPrompt:
     """Assemble OpenAI/NanoGPT messages while strictly isolating immutable Zone 1 prefix."""
@@ -190,7 +207,27 @@ def assemble_prompt(
     after_char_lore = [i for i in const_sorted if i.insertion_position != "before_char"]
 
     z1_sections: list[str] = []
-    base_sys = char_system_prompt.strip() if char_system_prompt.strip() else DEFAULT_RP_BASE_SYSTEM
+    style_key = (rp_style_preset or "intimate").strip().lower()
+    custom_global_intimate = (global_intimate_prompt or "").strip()
+    style_blocks: list[str] = []
+
+    if not char_system_prompt.strip() and style_key == "intimate" and custom_global_intimate:
+        # User provided a custom global adult prompt: place it at the very top
+        # replacing the default literary opener, while keeping formatting rules for TTS/UI.
+        base_sys = f"{custom_global_intimate}\n\n{RP_FORMAT_RULES}"
+    else:
+        base_sys = char_system_prompt.strip() if char_system_prompt.strip() else DEFAULT_RP_BASE_SYSTEM
+        if style_key == "intimate":
+            intimate_text = custom_global_intimate or RP_STYLE_PRESETS["intimate"]
+            style_blocks.append(intimate_text)
+        elif style_key != "custom" and style_key in RP_STYLE_PRESETS:
+            style_blocks.append(RP_STYLE_PRESETS[style_key])
+
+    if custom_system_prompt and custom_system_prompt.strip():
+        style_blocks.append(f"【本会话附加写作指令】\n{custom_system_prompt.strip()}")
+    if style_blocks:
+        base_sys = f"{base_sys}\n\n" + "\n\n".join(style_blocks)
+
     if include_status_instruction and "<status>" not in base_sys:
         base_sys = f"{base_sys}\n{STATUS_SCHEMA_INSTRUCTION}"
     z1_sections.append(expand_static_macros(base_sys, char_name, user_name))

@@ -39,9 +39,11 @@ class Settings(BaseSettings):
     nanogpt_api_key: str = ""
     nanogpt_base_url: str = "https://nano-gpt.com/api/v1"
     nanogpt_default_model: str = "deepseek/deepseek-v3.2"
-    nanogpt_fast_model: str = "deepseek-chat"
+    nanogpt_fast_model: str = "deepseek/deepseek-v4.1-flash-uncensored"
 
     # Optional secondary LLM providers
+    xai_api_key: str = ""
+    xai_base_url: str = "https://api.x.ai/v1"
     openrouter_api_key: str = ""
     groq_api_key: str = ""
 
@@ -49,13 +51,20 @@ class Settings(BaseSettings):
     runware_api_key: str = ""
     runware_api_url: str = "https://api.runware.ai/v1"
 
-    # Dual-Engine Voice Routing (M3)
-    tts_engine: str = Field(default="indextts", pattern="^(indextts|edge)$")
+    # Multi-Engine Voice Routing (audio.cpp local Vulkan | IndexTTS subprocess | Edge-TTS direct)
+    tts_engine: str = Field(default="indextts", pattern="^(audiocpp|indextts|edge)$")
+    audiocpp_base_url: str = "http://127.0.0.1:8080"
+    audiocpp_model: str = "index-tts2.5"
+    audiocpp_voice: str = "sample"
+    audiocpp_voice_dir: str = "./audio-cpp/voice-library"
     indextts_dir: str = "~/workplace/index-tts"
     indextts_use_bf16: bool = True
     indextts_preload_on_startup: bool = False
     indextts_idle_unload_seconds: int = 600
     edge_tts_default_voice: str = "zh-CN-XiaoyiNeural"
+
+    # Global editable adult/RP system prompt template (empty = built-in intimate starter template)
+    global_rp_system_prompt: str = ""
 
     @property
     def resolved_data_dir(self) -> Path:

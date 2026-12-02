@@ -26,6 +26,7 @@ from app.schemas import (
 )
 from app.services.gpu_monitor import query_gpu_vram
 from app.services.llm_gateway import RECOMMENDED_NANOGPT_MODELS
+from app.services.prompt_assembler import RP_STYLE_PRESETS
 from app.services.runtime_config import mask_secret, save_runtime_overrides
 from app.services.tts_router import EDGE_TTS_PRESET_VOICES, EMOTION_PRESETS, get_voice_router
 from app.services.video_service import SPICY_VIDEO_MODELS
@@ -62,6 +63,7 @@ async def system_status(db: AsyncSession = Depends(get_db)) -> SystemStatusRespo
         proxy_ok=proxy_ok,
         proxy_detail=proxy_detail,
         nanogpt_configured=bool(settings.nanogpt_api_key.strip()),
+        xai_configured=bool(settings.xai_api_key.strip()),
         runware_configured=bool(settings.runware_api_key.strip()),
         default_model=settings.nanogpt_default_model,
         fast_model=settings.nanogpt_fast_model,
@@ -88,6 +90,9 @@ def _build_runtime_settings_out() -> RuntimeSettingsOut:
     return RuntimeSettingsOut(
         nanogpt_api_key_set=bool(s.nanogpt_api_key.strip()),
         nanogpt_api_key_masked=mask_secret(s.nanogpt_api_key),
+        xai_api_key_set=bool(s.xai_api_key.strip()),
+        xai_api_key_masked=mask_secret(s.xai_api_key),
+        xai_base_url=s.xai_base_url,
         runware_api_key_set=bool(s.runware_api_key.strip()),
         runware_api_key_masked=mask_secret(s.runware_api_key),
         openrouter_api_key_set=bool(s.openrouter_api_key.strip()),
@@ -102,6 +107,11 @@ def _build_runtime_settings_out() -> RuntimeSettingsOut:
         indextts_dir=s.indextts_dir,
         indextts_preload_on_startup=s.indextts_preload_on_startup,
         indextts_idle_unload_seconds=s.indextts_idle_unload_seconds,
+        audiocpp_base_url=s.audiocpp_base_url,
+        audiocpp_model=s.audiocpp_model,
+        audiocpp_voice=s.audiocpp_voice,
+        global_rp_system_prompt=s.global_rp_system_prompt or RP_STYLE_PRESETS["intimate"],
+        default_intimate_prompt=RP_STYLE_PRESETS["intimate"],
     )
 
 
@@ -169,6 +179,97 @@ async def test_nanogpt_connection() -> dict[str, object]:
         return {"ok": False, "message": f"连接失败: {exc}"}
 
 
+@router.post(
+    "/system/test-xai",
+    dependencies=[Depends(require_unlocked)],
+)
+async def test_xai_connection() -> dict[str, object]:
+    """Verify xAI Grok API key & outbound proxy connectivity."""
+    settings = get_settings()
+    api_key = settings.xai_api_key.strip()
+    if not api_key:
+        return {"ok": False, "message": "尚未填写 xAI Grok API Key"}
+    client = get_proxied_client()
+    url = f"{(settings.xai_base_url.strip() or 'https://api.x.ai/v1').rstrip('/')}/models"
+    try:
+        resp = await client.get(
+            url,
+            headers={"Authorization": f"Bearer {api_key}"},
+            timeout=12.0,
+        )
+        if resp.status_code == 200:
+            models = resp.json().get("data", [])
+            return {"ok": True, "message": f"xAI Grok 连通成功（共 {len(models)} 个可用模型）"}
+        return {"ok": False, "message": f"xAI 返回状态码 {resp.status_code}: {resp.text[:140]}"}
+    except Exception as exc:
+        return {"ok": False, "message": f"连接 xAI 失败: {exc}"}
+
+
+_XAI_MODELS_CACHE: dict[str, tuple[float, list[dict[str, object]]]] = {}
+
+
+async def _fetch_xai_models_list(refresh: bool = False) -> list[dict[str, object]]:
+    settings = get_settings()
+    api_key = settings.xai_api_key.strip()
+    if not api_key:
+        return []
+    base_url = (settings.xai_base_url.strip() or "https://api.x.ai/v1").rstrip("/")
+    cache_key = f"{base_url}:{bool(api_key)}"
+    now = time.monotonic()
+    if not refresh and cache_key in _XAI_MODELS_CACHE:
+        expires_at, cached_items = _XAI_MODELS_CACHE[cache_key]
+        if now < expires_at:
+            return cached_items
+
+    client = get_proxied_client()
+    resp = await client.get(
+        f"{base_url}/models",
+        headers={"Authorization": f"Bearer {api_key}"},
+        timeout=15.0,
+    )
+    resp.raise_for_status()
+    raw_data = resp.json().get("data", [])
+    seen: set[str] = set()
+    items: list[dict[str, object]] = []
+    for entry in raw_data:
+        if not isinstance(entry, dict):
+            continue
+        mid = str(entry.get("id") or "").strip()
+        if not mid or mid in seen:
+            continue
+        seen.add(mid)
+        prefixed = f"xai/{mid}"
+        items.append(
+            {
+                "id": prefixed,
+                "label": f"{prefixed} (xAI 直连)",
+                "supports_cache_control": False,
+            }
+        )
+    items.sort(key=lambda x: str(x["id"]).lower())
+    _XAI_MODELS_CACHE[cache_key] = (now + 300.0, items)
+    return items
+
+
+@router.get(
+    "/system/xai-models",
+    dependencies=[Depends(require_unlocked)],
+)
+async def list_live_xai_models(refresh: bool = False) -> dict[str, object]:
+    """Fetch live enabled models from the user's xAI Grok account."""
+    settings = get_settings()
+    if not settings.xai_api_key.strip():
+        return {"models": [], "total": 0, "cached": False}
+    try:
+        items = await _fetch_xai_models_list(refresh=refresh)
+        return {"models": items, "total": len(items), "cached": False}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "XAI_MODELS_FAILED", "message": f"拉取 xAI Grok 模型列表失败: {exc}"},
+        ) from exc
+
+
 _NANOGPT_MODELS_CACHE: dict[str, tuple[float, list[dict[str, object]]]] = {}
 
 
@@ -218,6 +319,13 @@ async def list_live_nanogpt_models(refresh: bool = False) -> dict[str, object]:
             }
         )
     items.sort(key=lambda x: str(x["id"]).lower())
+    # Prepend live xAI Grok models if user configured an xAI API key
+    if settings.xai_api_key.strip():
+        try:
+            xai_items = await _fetch_xai_models_list(refresh=refresh)
+            items = xai_items + items
+        except Exception:
+            pass
     _NANOGPT_MODELS_CACHE[cache_key] = (now + 300.0, items)
     return {"models": items, "total": len(items), "cached": False}
 

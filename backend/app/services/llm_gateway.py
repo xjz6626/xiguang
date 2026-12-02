@@ -43,6 +43,8 @@ DEFAULT_PRICING = (1.50, 0.30, 6.00)
 RECOMMENDED_NANOGPT_MODELS: list[dict[str, Any]] = [
     {"id": "deepseek/deepseek-v3.2", "label": "DeepSeek V3.2 (高性价比 · 中文强 · 前缀缓存)", "supports_cache_control": False},
     {"id": "deepseek/deepseek-v4.1-flash-uncensored", "label": "DeepSeek V4.1 Flash Uncensored (无审查 · 极速 RP)", "supports_cache_control": False},
+    {"id": "xai/grok-4-fast-non-reasoning", "label": "Grok 4 Fast (xAI 独立接口 · 极速无审查)", "supports_cache_control": False},
+    {"id": "xai/grok-3", "label": "Grok 3 (xAI 独立接口 · 强叙事)", "supports_cache_control": False},
     {"id": "anthropic/claude-sonnet-4.6", "label": "Claude Sonnet 4.6 (强文笔 · 显式断点缓存)", "supports_cache_control": True},
     {"id": "anthropic/claude-opus-4.6", "label": "Claude Opus 4.6 (顶级叙事 · 显式断点缓存)", "supports_cache_control": True},
     {"id": "deepseek/deepseek-v3.2:thinking", "label": "DeepSeek V3.2 Thinking (深度思考 · <think> 胶囊)", "supports_cache_control": False},
@@ -51,6 +53,32 @@ RECOMMENDED_NANOGPT_MODELS: list[dict[str, Any]] = [
     {"id": "deepseek-chat", "label": "DeepSeek Chat (经典兼容 · 稳定)", "supports_cache_control": False},
     {"id": "demo/warm-preview", "label": "本地体验模拟 (无需 API Key · 演示全套排版)", "supports_cache_control": False},
 ]
+
+
+def resolve_llm_provider(
+    model_name: str,
+    settings: Settings | None = None,
+) -> tuple[str, str, str, str]:
+    """Resolve `(base_url, api_key, upstream_model_name, provider_label)` for a given model ID.
+
+    Routing rules:
+    - `xai/<model>` ALWAYS routes to xAI Grok API (`xai_base_url` + `xai_api_key`) with `xai/` stripped.
+    - Bare `grok...` (no slash) routes to xAI Grok API whenever `xai_api_key` is configured.
+    - All other models route to NanoGPT (`nanogpt_base_url` + `nanogpt_api_key`).
+    """
+    cfg = settings or get_settings()
+    raw = (model_name or "").strip()
+    low = raw.lower()
+    xai_key = cfg.xai_api_key.strip()
+    xai_base = (cfg.xai_base_url.strip() or "https://api.x.ai/v1").rstrip("/")
+
+    if low.startswith("xai/"):
+        upstream = raw[4:].strip()
+        return xai_base, xai_key, upstream, "xAI Grok"
+    if "/" not in raw and low.startswith("grok") and xai_key:
+        return xai_base, xai_key, raw, "xAI Grok"
+
+    return cfg.nanogpt_base_url.rstrip("/"), cfg.nanogpt_api_key.strip(), raw, "NanoGPT"
 
 
 @dataclass(slots=True)
@@ -224,19 +252,24 @@ async def stream_chat_completion(
             yield ev
         return
 
-    api_key = cfg.nanogpt_api_key.strip()
+    base_url, api_key, upstream_model, provider_label = resolve_llm_provider(model_name, cfg)
     if not api_key:
+        missing_hint = (
+            "未配置 xAI Grok API Key。请在右侧「设置」面板填入你的 Grok API Key。"
+            if provider_label == "xAI Grok"
+            else "未配置 NANOGPT_API_KEY。请在右侧「设置」面板填入密钥，或切换至「本地体验模拟」测试界面。"
+        )
         yield StreamEvent(
             kind="error",
             error_code="MISSING_API_KEY",
-            text="未配置 NANOGPT_API_KEY。请在根目录 .env 中填入密钥，或在右栏切换至「本地体验模拟」模型测试界面。",
+            text=missing_hint,
         )
         return
 
     http_client = client or get_proxied_client()
-    endpoint = f"{cfg.nanogpt_base_url.rstrip('/')}/chat/completions"
+    endpoint = f"{base_url}/chat/completions"
     payload: dict[str, Any] = {
-        "model": model_name,
+        "model": upstream_model,
         "messages": messages,
         "temperature": temperature,
         "top_p": top_p,
@@ -261,7 +294,7 @@ async def stream_chat_completion(
                 yield StreamEvent(
                     kind="error",
                     error_code=f"UPSTREAM_HTTP_{resp.status_code}",
-                    text=f"NanoGPT 返回状态码 {resp.status_code}: {body_preview}",
+                    text=f"{provider_label} 返回状态码 {resp.status_code}: {body_preview}",
                 )
                 return
 

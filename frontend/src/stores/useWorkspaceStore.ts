@@ -70,6 +70,7 @@ interface WorkspaceState {
   loadCharactersAndSessions: (preferredSessionId?: string | null) => Promise<void>;
   selectSession: (sessionId: string) => Promise<void>;
   createNewSession: (characterId: string, title?: string) => Promise<void>;
+  deleteSession: (sessionId: string) => Promise<void>;
   createCharacterAndStart: (payload: {
     name: string;
     description: string;
@@ -312,6 +313,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       await get().selectSession(sess.id);
     },
 
+    deleteSession: async (sessionId) => {
+      const targetCharId = get().sessions.find((s) => s.id === sessionId)?.character_id;
+      await api.deleteSession(sessionId);
+      const [characters, sessions] = await Promise.all([
+        api.listCharacters(),
+        api.listSessions(),
+      ]);
+      set({ characters, sessions });
+      if (get().activeSessionId === sessionId) {
+        const nextForChar = targetCharId
+          ? sessions.find((s) => s.character_id === targetCharId)
+          : undefined;
+        const fallback = nextForChar ?? sessions[0];
+        if (fallback) {
+          await get().selectSession(fallback.id);
+        } else {
+          set({ activeSessionId: null, sessionTree: null, promptPreview: null });
+        }
+      }
+    },
+
     createCharacterAndStart: async (payload) => {
       const char = await api.createCharacter(payload);
       const sess = await api.createSession({ character_id: char.id });
@@ -483,6 +505,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       const sessionId = get().activeSessionId;
       if (!sessionId) return;
       await api.updateSession(sessionId, payload);
+      const sessions = await api.listSessions();
+      set({ sessions });
       await get().selectSession(sessionId);
     },
 

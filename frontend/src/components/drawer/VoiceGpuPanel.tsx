@@ -1,10 +1,11 @@
-import { useRef, useState, type FormEvent } from "react";
-import { Cpu, Flame, Plus, Power, Trash2, Upload, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Cpu, Flame, Plus, Power, RefreshCw, Trash2, Upload, Volume2, Zap } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useMediaStore } from "@/stores/useMediaStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import type { AudioCppInfo } from "@/types";
 
 export function VoiceGpuPanel() {
   const { systemStatus, sessionTree, refreshSystemStatus, updateCharacter } = useWorkspaceStore();
@@ -25,7 +26,37 @@ export function VoiceGpuPanel() {
   const [newEdgeVoice, setNewEdgeVoice] = useState("zh-CN-XiaoyiNeural");
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const activeEngine = systemStatus?.tts_engine ?? "indextts";
+  const [audioCppInfo, setAudioCppInfo] = useState<AudioCppInfo | null>(null);
+  const [audioCppLoading, setAudioCppLoading] = useState(false);
+  const [audioCppSaving, setAudioCppSaving] = useState(false);
+
+  const activeEngine = systemStatus?.tts_engine ?? "audiocpp";
+
+  const refreshAudioCppInfo = async () => {
+    setAudioCppLoading(true);
+    try {
+      const info = await api.getAudioCppInfo();
+      setAudioCppInfo(info);
+    } catch {
+      // ignore transient probe errors
+    } finally {
+      setAudioCppLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshAudioCppInfo();
+  }, []);
+
+  const handleSaveAudioCpp = async (patch: { audiocpp_model?: string; audiocpp_voice?: string }) => {
+    setAudioCppSaving(true);
+    try {
+      await api.updateRuntimeSettings(patch);
+      await refreshAudioCppInfo();
+    } finally {
+      setAudioCppSaving(false);
+    }
+  };
   const edgeVoices = systemStatus?.edge_voices ?? [
     { id: "zh-CN-XiaoyiNeural", label: "晓伊 · 温柔细腻女声" },
     { id: "zh-CN-XiaoxiaoNeural", label: "晓晓 · 自然清亮女声" },
@@ -44,12 +75,15 @@ export function VoiceGpuPanel() {
       ? Math.min(100, Math.round((vramUsed / vramTotal) * 100))
       : 0;
 
-  const handleSwitchEngine = async (engine: "indextts" | "edge") => {
+  const handleSwitchEngine = async (engine: "audiocpp" | "indextts" | "edge") => {
     if (switching || engine === activeEngine) return;
     setSwitching(true);
     try {
       await api.switchTTSEngine(engine);
       await refreshSystemStatus();
+      if (engine === "audiocpp") {
+        await refreshAudioCppInfo();
+      }
     } finally {
       setSwitching(false);
     }
@@ -92,59 +126,170 @@ export function VoiceGpuPanel() {
 
   return (
     <div className="space-y-4 text-xs">
-      {/* Dual-Engine Router Switch */}
+      {/* Multi-Engine Router Switch */}
       <div className="warm-card rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
             <Volume2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-            双引擎语音路由（均强制直连）
+            三引擎语音路由（均强制直连）
           </span>
           <span className="text-[10px] text-[#8E817A]">仅朗读纯台词</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <button
             type="button"
             disabled={switching}
-            onClick={() => handleSwitchEngine("indextts")}
+            onClick={() => handleSwitchEngine("audiocpp")}
             className={cn(
-              "rounded-2xl border p-3 text-left transition",
-              activeEngine === "indextts"
+              "rounded-2xl border p-3 text-left transition flex items-center justify-between gap-2",
+              activeEngine === "audiocpp"
                 ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                 : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
             )}
           >
-            <div className="font-medium text-[#1F1A17]">IndexTTS-2.5</div>
-            <div className="mt-0.5 text-[10.5px] text-[#786B65]">
-              本地 BF16 独立子进程 · 情感克隆
+            <div>
+              <div className="font-medium text-[#1F1A17] inline-flex items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5 text-[var(--accent)]" />
+                audio.cpp（本机 Vulkan 推荐）
+              </div>
+              <div className="mt-0.5 text-[10.5px] text-[#786B65]">
+                RX 9070 XT 本地推理 · 支持 IndexTTS-2.5 / Qwen3-TTS-1.7B
+              </div>
             </div>
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-2 py-0.5 text-[10px]",
+                audioCppInfo?.reachable
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : "bg-[#EFE8E0] text-[#8E817A]"
+              )}
+            >
+              {audioCppInfo?.reachable ? "8080 在线" : "未检测到"}
+            </span>
           </button>
 
-          <button
-            type="button"
-            disabled={switching}
-            onClick={() => handleSwitchEngine("edge")}
-            className={cn(
-              "rounded-2xl border p-3 text-left transition",
-              activeEngine === "edge"
-                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
-            )}
-          >
-            <div className="font-medium text-[#1F1A17]">Edge-TTS</div>
-            <div className="mt-0.5 text-[10.5px] text-[#786B65]">
-              微软直连零显存 · 秒级响应
-            </div>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={switching}
+              onClick={() => handleSwitchEngine("indextts")}
+              className={cn(
+                "rounded-2xl border p-3 text-left transition",
+                activeEngine === "indextts"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                  : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+              )}
+            >
+              <div className="font-medium text-[#1F1A17]">IndexTTS-2.5</div>
+              <div className="mt-0.5 text-[10.5px] text-[#786B65]">
+                独立 Python 子进程
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={switching}
+              onClick={() => handleSwitchEngine("edge")}
+              className={cn(
+                "rounded-2xl border p-3 text-left transition",
+                activeEngine === "edge"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                  : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+              )}
+            >
+              <div className="font-medium text-[#1F1A17]">Edge-TTS</div>
+              <div className="mt-0.5 text-[10.5px] text-[#786B65]">
+                微软直连零显存
+              </div>
+            </button>
+          </div>
         </div>
 
         <p className="m-0 text-[11px] leading-relaxed text-[#8E817A]">
-          启用 IndexTTS-2.5 时，若宿主机尚未配置目录、未上传参考音频或显存异常，系统会自动无缝降级至直连 Edge-TTS，不中断对话氛围。
+          启用本地引擎时，若服务未启动或推理异常，系统会自动无缝降级至直连 Edge-TTS，不中断对话氛围。
         </p>
       </div>
 
-      {/* RTX 3060 6GB VRAM Monitor & One-Click Unload */}
-      <div className="warm-card rounded-2xl p-4 space-y-3">
+      {/* Local audio.cpp (Vulkan) Model & Voice Library Card */}
+      {activeEngine === "audiocpp" && (
+        <div className="warm-card rounded-2xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
+              <Zap className="h-3.5 w-3.5 text-[var(--accent)]" />
+              audio.cpp 本地引擎（127.0.0.1:8080）
+            </span>
+            <button
+              type="button"
+              onClick={refreshAudioCppInfo}
+              disabled={audioCppLoading}
+              className="inline-flex items-center gap-1 rounded-full border border-[#E5DBD0] bg-[#FAF8F5] px-2 py-0.5 text-[10.5px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)] disabled:opacity-50"
+            >
+              <RefreshCw className={cn("h-3 w-3", audioCppLoading && "animate-spin")} />
+              刷新
+            </button>
+          </div>
+
+          {audioCppInfo && !audioCppInfo.reachable && (
+            <div className="rounded-xl border border-[#F0C8D0] bg-[#FDF2F4] px-2.5 py-2 text-[11px] text-[#A3364B]">
+              未连接到本地 audio.cpp 服务（{audioCppInfo.base_url}）。请双击启动{" "}
+              <code className="rounded bg-white/70 px-1">audio-cpp\启动语音服务.bat</code> 或{" "}
+              <code className="rounded bg-white/70 px-1">启动本地工作台.bat</code>。
+            </div>
+          )}
+
+          {/* Model Toggle */}
+          <div className="space-y-1.5">
+            <label className="block text-[11px] text-[#786B65]">推理模型（切换即生效）</label>
+            <div className="grid grid-cols-2 gap-2">
+              {(audioCppInfo?.models?.length
+                ? audioCppInfo.models
+                : [
+                    { id: "index-tts2.5", family: "indextts", loaded: false },
+                    { id: "qwen3-tts-1.7b", family: "qwen3-tts", loaded: false },
+                  ]
+              ).map((m) => {
+                const isSelected = (audioCppInfo?.active_model ?? "index-tts2.5") === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={audioCppSaving}
+                    onClick={() => handleSaveAudioCpp({ audiocpp_model: m.id })}
+                    className={cn(
+                      "rounded-xl border px-2.5 py-2 text-left transition",
+                      isSelected
+                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
+                        : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-medium text-[#1F1A17] truncate">{m.id}</span>
+                      {m.loaded && (
+                        <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9.5px] text-emerald-700 border border-emerald-200">
+                          已加载
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-[#786B65]">
+                      {m.id.includes("index") ? "高拟真情感克隆" : "轻量高速语音克隆"}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="m-0 text-[10.5px] leading-relaxed text-[#8E817A]">
+            音色直接跟随下方当前角色绑定的「音色档案与参考音频」（支持 WAV / MP3 / FLAC，会自动转码同步给本地 audio.cpp）；未上传参考音时回退至默认{" "}
+            <code className="rounded bg-[#F3ECE4] px-1 text-[#5F524C]">sample</code>。
+          </p>
+        </div>
+      )}
+
+      {/* RTX 3060 6GB VRAM Monitor & One-Click Unload (only shown for IndexTTS subprocess engine) */}
+      {activeEngine === "indextts" && (
+        <div className="warm-card rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
             <Cpu className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -218,7 +363,8 @@ export function VoiceGpuPanel() {
             {unloading ? "释放中..." : "100% 释放显存"}
           </button>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Character Default Voice Binding & Voice Profiles */}
       <div className="warm-card rounded-2xl p-4 space-y-3">

@@ -411,6 +411,7 @@ class SystemStatusResponse(BaseModel):
     proxy_ok: bool
     proxy_detail: str
     nanogpt_configured: bool
+    xai_configured: bool = False
     runware_configured: bool
     default_model: str
     fast_model: str
@@ -431,7 +432,7 @@ class SystemStatusResponse(BaseModel):
 # --- Media, Voice, Runware & Spicy Video (M3) ---
 class TTSRequest(BaseModel):
     swipe_id: str
-    engine: str | None = Field(default=None, pattern="^(indextts|edge)$")
+    engine: str | None = Field(default=None, pattern="^(audiocpp|indextts|edge)$")
     voice_profile_id: str | None = None
     emo_preset: str | None = None
     emo_alpha: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -453,6 +454,10 @@ class TTSResponse(BaseModel):
 class PromptEnhanceRequest(BaseModel):
     swipe_id: str
     target_style: str = Field(default="semi_realistic", pattern="^(anime|semi_realistic|realistic)$")
+    model_profile: str = Field(
+        default="",
+        pattern="^(wai_illustrious|pony|z_image_turbo|qwen_image)?$",
+    )
     extra_instructions: str = ""
 
 
@@ -461,6 +466,9 @@ class PromptEnhanceResponse(BaseModel):
     negative_prompt: str
     suggested_aspect_ratio: str
     used_llm: bool
+    model_profile: str = ""
+    recommended_steps: int = 28
+    recommended_cfg_scale: float = 6.5
 
 
 class LoRAWeightItem(BaseModel):
@@ -478,7 +486,7 @@ class ImageGenRequest(BaseModel):
     width: int = Field(default=832, ge=256, le=2048)
     height: int = Field(default=1216, ge=256, le=2048)
     steps: int = Field(default=28, ge=1, le=60)
-    cfg_scale: float = Field(default=6.5, ge=1.0, le=20.0)
+    cfg_scale: float = Field(default=6.5, ge=0.0, le=20.0)
     seed: int | None = None
     reference_mode: str = Field(
         default="img2img",
@@ -494,10 +502,23 @@ class ImageGenRequest(BaseModel):
     ip_adapter_weight: float = Field(default=0.65, ge=0.1, le=1.5)
 
 
+class VideoPromptEnhanceRequest(BaseModel):
+    source_media_id: str | None = None
+    swipe_id: str | None = None
+    model: str = "wan-22-spicy"
+    extra_instructions: str = ""
+
+
+class VideoPromptEnhanceResponse(BaseModel):
+    motion_prompt: str
+    suggested_duration_sec: int = 5
+    used_llm: bool = True
+
+
 class VideoGenRequest(BaseModel):
     source_media_id: str
     swipe_id: str | None = None
-    model: str = Field(default="wan-22-spicy", pattern="^(wan-22-spicy|ltx-2\\.3-spicy)$")
+    model: str = Field(default="wan-22-spicy", min_length=1, max_length=100)
     motion_prompt: str = Field(..., min_length=1)
     duration_sec: int = Field(default=5, ge=3, le=10)
     aspect_ratio: str | None = None
@@ -533,6 +554,15 @@ class CivitaiResourceCreate(BaseModel):
     trigger_words: str = ""
     notes: str = ""
     is_favorite: bool = False
+
+
+class CivitaiResourceUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    base_model: str | None = None
+    default_weight: float | None = Field(default=None, ge=-2.0, le=2.0)
+    trigger_words: str | None = None
+    notes: str | None = None
+    is_favorite: bool | None = None
 
 
 class CivitaiResourceOut(BaseModel):
@@ -575,7 +605,7 @@ class VoiceProfileOut(BaseModel):
 
 
 class TTSEngineSwitchRequest(BaseModel):
-    engine: str = Field(..., pattern="^(indextts|edge)$")
+    engine: str = Field(..., pattern="^(audiocpp|indextts|edge)$")
 
 
 class GPUUnloadResponse(BaseModel):
@@ -588,6 +618,9 @@ class GPUUnloadResponse(BaseModel):
 class RuntimeSettingsOut(BaseModel):
     nanogpt_api_key_set: bool
     nanogpt_api_key_masked: str | None = None
+    xai_api_key_set: bool = False
+    xai_api_key_masked: str | None = None
+    xai_base_url: str = "https://api.x.ai/v1"
     runware_api_key_set: bool
     runware_api_key_masked: str | None = None
     openrouter_api_key_set: bool
@@ -602,11 +635,18 @@ class RuntimeSettingsOut(BaseModel):
     indextts_dir: str
     indextts_preload_on_startup: bool
     indextts_idle_unload_seconds: int
+    audiocpp_base_url: str = "http://127.0.0.1:8080"
+    audiocpp_model: str = "index-tts2.5"
+    audiocpp_voice: str = "sample"
+    global_rp_system_prompt: str = ""
+    default_intimate_prompt: str = ""
 
 
 class RuntimeSettingsUpdate(BaseModel):
     # Secret fields: None = leave unchanged, "" = clear, non-empty = update
     nanogpt_api_key: str | None = None
+    xai_api_key: str | None = None
+    xai_base_url: str | None = None
     runware_api_key: str | None = None
     openrouter_api_key: str | None = None
     groq_api_key: str | None = None
@@ -619,3 +659,7 @@ class RuntimeSettingsUpdate(BaseModel):
     indextts_dir: str | None = None
     indextts_preload_on_startup: bool | None = None
     indextts_idle_unload_seconds: int | None = Field(default=None, ge=0, le=86400)
+    audiocpp_base_url: str | None = None
+    audiocpp_model: str | None = None
+    audiocpp_voice: str | None = None
+    global_rp_system_prompt: str | None = None

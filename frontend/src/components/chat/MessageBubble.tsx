@@ -339,9 +339,11 @@ function InlineAudioBar({ swipeId }: { swipeId: string }) {
             <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] text-[#786B65] border border-[#EAE0D6]">
               {isLoading
                 ? "首句合成中..."
-                : engineUsed === "indextts"
-                  ? "IndexTTS-2.5"
-                  : "Edge-TTS"}
+                : engineUsed === "audiocpp"
+                  ? "audio.cpp"
+                  : engineUsed === "indextts"
+                    ? "IndexTTS-2.5"
+                    : "Edge-TTS"}
             </span>
           </div>
           {notice && <p className="m-0 text-[10.5px] text-[#8E817A]">{notice}</p>}

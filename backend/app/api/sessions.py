@@ -324,9 +324,12 @@ async def update_session(
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "会话不存在"})
 
     data = body.model_dump(exclude_unset=True)
+    persona_changed = False
     if "title" in data and data["title"] is not None:
         session.title = data["title"].strip()
     if "persona_id" in data:
+        if session.persona_id != data["persona_id"]:
+            persona_changed = True
         session.persona_id = data["persona_id"]
     if "authors_note" in data and data["authors_note"] is not None:
         session.authors_note = data["authors_note"]
@@ -339,6 +342,45 @@ async def update_session(
         merged.update(data["llm_config"])
         session.llm_config_json = json.dumps(merged, ensure_ascii=False)
 
+    # If persona changed on a fresh session (only depth-0 greeting exists), re-expand {{user}} in greeting swipes
+    if persona_changed:
+        msgs = (
+            await db.execute(select(Message).where(Message.session_id == session_id))
+        ).scalars().all()
+        if len(msgs) == 1 and msgs[0].depth == 0 and msgs[0].role == "assistant":
+            char = await db.get(Character, session.character_id)
+            persona = await db.get(Persona, session.persona_id) if session.persona_id else None
+            if char:
+                user_name = persona.name if persona else "你"
+                alt_greetings = _safe_json(char.alternate_greetings_json, [])
+                greetings: list[str] = []
+                if char.first_mes.strip():
+                    greetings.append(char.first_mes)
+                for g in alt_greetings:
+                    if isinstance(g, str) and g.strip():
+                        greetings.append(g)
+                swipes = (
+                    await db.execute(
+                        select(MessageSwipe)
+                        .where(MessageSwipe.message_id == msgs[0].id)
+                        .order_by(MessageSwipe.swipe_index.asc())
+                    )
+                ).scalars().all()
+                visual_anchor = _safe_json(char.visual_anchor_json, {})
+                for sw in swipes:
+                    if sw.model_name == "greeting" and 0 <= sw.swipe_index < len(greetings):
+                        rendered = expand_static_macros(greetings[sw.swipe_index], char.name, user_name)
+                        split = split_semantic_content(rendered, visual_anchor=visual_anchor)
+                        sw.raw_content = rendered
+                        sw.think_content = split.think_content
+                        sw.spoken_text = split.spoken_text
+                        sw.visual_cue = split.visual_cue
+                        sw.status_json = (
+                            json.dumps(split.status_json, ensure_ascii=False)
+                            if split.status_json
+                            else None
+                        )
+
     await db.commit()
     await db.refresh(session)
     return _session_to_out(session)
@@ -349,6 +391,9 @@ async def delete_session(session_id: str, db: AsyncSession = Depends(get_db)) ->
     session = await db.get(ChatSession, session_id)
     if not session:
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "会话不存在"})
+    # Break circular FK (chat_sessions.active_leaf_message_id -> messages.id) before cascading delete
+    session.active_leaf_message_id = None
+    await db.flush()
     await db.delete(session)
     await db.commit()
     return {"deleted": True}
@@ -713,6 +758,9 @@ async def preview_prompt(
         model_name=str(llm_cfg.get("model", "")),
         include_status_instruction=bool(llm_cfg.get("include_status_instruction", True)),
         inject_runtime_clock=bool(llm_cfg.get("inject_runtime_clock", True)),
+        rp_style_preset=str(llm_cfg.get("rp_style_preset") or "intimate"),
+        global_intimate_prompt=get_settings().global_rp_system_prompt,
+        custom_system_prompt=str(llm_cfg.get("custom_system_prompt") or ""),
     )
     return PromptPreviewResponse(
         zone1_tokens=assembled.zone1_tokens,
@@ -922,6 +970,9 @@ async def stream_message(
         model_name=model_name,
         include_status_instruction=include_status_instruction,
         inject_runtime_clock=inject_runtime_clock,
+        rp_style_preset=str(llm_cfg.get("rp_style_preset") or "intimate"),
+        global_intimate_prompt=get_settings().global_rp_system_prompt,
+        custom_system_prompt=str(llm_cfg.get("custom_system_prompt") or ""),
     )
     assistant_swipe.prefix_hash = assembled.zone1_prefix_hash
     await db.commit()

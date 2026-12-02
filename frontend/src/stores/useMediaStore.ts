@@ -48,11 +48,17 @@ interface MediaStoreState {
     steps: number;
     cfg_scale: number;
     seed?: number | null;
+    reference_mode?: "none" | "img2img" | "ip_adapter" | "both";
+    reference_source?: "character_avatar" | "media_asset";
+    reference_media_id?: string | null;
+    reference_strength?: number;
+    ip_adapter_model?: string;
+    ip_adapter_weight?: number;
   }) => Promise<MediaJob>;
   submitVideoJob: (payload: {
     source_media_id: string;
     swipe_id: string | null;
-    model: "wan-22-spicy" | "ltx-2.3-spicy";
+    model: string;
     motion_prompt: string;
     duration_sec: number;
     aspect_ratio?: string | null;
@@ -67,7 +73,18 @@ interface MediaStoreState {
     base_model?: string;
     default_weight?: number;
     trigger_words?: string;
+    notes?: string;
+    is_favorite?: boolean;
   }) => Promise<void>;
+  updateCivitaiResource: (
+    id: string,
+    payload: {
+      name?: string;
+      notes?: string;
+      default_weight?: number;
+      is_favorite?: boolean;
+    }
+  ) => Promise<void>;
   deleteCivitaiResource: (id: string) => Promise<void>;
 
   createVoiceProfile: (payload: {
@@ -201,6 +218,13 @@ export const useMediaStore = create<MediaStoreState>((set, get) => ({
   createCivitaiResource: async (payload) => {
     await api.createCivitaiResource(payload);
     await get().loadPresets();
+  },
+
+  updateCivitaiResource: async (id, payload) => {
+    const updated = await api.updateCivitaiResource(id, payload);
+    set((s) => ({
+      civitaiResources: s.civitaiResources.map((r) => (r.id === id ? updated : r)),
+    }));
   },
 
   deleteCivitaiResource: async (id) => {

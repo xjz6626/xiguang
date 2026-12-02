@@ -18,8 +18,10 @@ from app.core.security import require_unlocked
 from app.models import (
     AppSetting,
     Character,
+    CharacterLorebook,
     ChatSession,
     CivitaiResource,
+    LorebookEntry,
     MediaAsset,
     MediaJob,
     Message,
@@ -29,6 +31,7 @@ from app.models import (
 from app.schemas import (
     CivitaiResourceCreate,
     CivitaiResourceOut,
+    CivitaiResourceUpdate,
     ImageGenRequest,
     MediaAssetOut,
     MediaJobOut,
@@ -37,6 +40,8 @@ from app.schemas import (
     TTSRequest,
     TTSResponse,
     VideoGenRequest,
+    VideoPromptEnhanceRequest,
+    VideoPromptEnhanceResponse,
     VoiceProfileCreate,
     VoiceProfileOut,
     VoiceProfileUpdate,
@@ -45,6 +50,7 @@ from app.services.job_manager import get_media_job_manager
 from app.services.runware_service import (
     enhance_visual_prompt_with_nanogpt,
     extract_character_visual_anchor_from_avatar,
+    extract_character_visual_anchor_from_text,
     search_runware_models,
 )
 from app.services.tts_router import (
@@ -52,6 +58,7 @@ from app.services.tts_router import (
     get_voice_router,
     resolve_emotion_vector,
 )
+from app.services.video_service import enhance_video_motion_prompt_with_nanogpt
 
 router = APIRouter(tags=["media"], dependencies=[Depends(require_unlocked)])
 
@@ -69,7 +76,7 @@ async def get_effective_tts_engine(db: AsyncSession) -> str:
     row = await db.get(AppSetting, "tts_engine")
     if row:
         val = _safe_json(row.value_json, None)
-        if val in ("indextts", "edge"):
+        if val in ("audiocpp", "indextts", "edge"):
             return str(val)
     return get_settings().tts_engine
 
@@ -182,12 +189,14 @@ async def _resolve_tts_context(body: TTSRequest, db: AsyncSession) -> dict[str, 
         profile_emo_alpha=indextts_params.get("emo_alpha"),
     )
 
+    settings_cfg = get_settings()
     vec_sig = ",".join(f"{x:.2f}" for x in resolved_vec[:8])
-    voice_key = (
-        f"indextts:{ref_audio_rel or 'none'}:{emo_label}:{vec_sig}:{resolved_alpha:.2f}"
-        if engine == "indextts"
-        else f"edge:{edge_voice}:{edge_rate}:{edge_pitch}"
-    )
+    if engine == "audiocpp":
+        voice_key = f"audiocpp:{settings_cfg.audiocpp_model}:{ref_audio_rel or settings_cfg.audiocpp_voice}"
+    elif engine == "indextts":
+        voice_key = f"indextts:{ref_audio_rel or 'none'}:{emo_label}:{vec_sig}:{resolved_alpha:.2f}"
+    else:
+        voice_key = f"edge:{edge_voice}:{edge_rate}:{edge_pitch}"
     cache_key = build_audio_cache_key(
         engine=engine,
         voice_key=voice_key,
@@ -370,8 +379,12 @@ async def stream_swipe_voice(
                             "index": ev.index,
                             "total": ev.total,
                             "data_url": f"data:audio/wav;base64,{ev.wav_b64}",
-                            "engine_used": "indextts",
-                            "emotion_used": ctx["emo_label"],
+                            "engine_used": ctx["engine"],
+                            "emotion_used": (
+                                get_settings().audiocpp_model
+                                if ctx["engine"] == "audiocpp"
+                                else ctx["emo_label"]
+                            ),
                         },
                     )
                 elif ev.kind == "complete" and ev.result is not None:
@@ -479,18 +492,69 @@ async def enhance_prompt(
             char.visual_anchor_json = json.dumps(visual_anchor, ensure_ascii=False)
             await db.commit()
 
+    # Fallback: distill permanent appearance tags ONCE from character description + bound constant lorebooks
     if not anchor_tags and char:
-        desc_parts = [f"Character Name: {char.name}"]
-        if char.description and char.description.strip():
-            desc_parts.append(char.description.strip()[:800])
-        if char.personality and char.personality.strip():
-            desc_parts.append(char.personality.strip()[:200])
-        anchor_tags = "\n".join(desc_parts)
+        bound_ids = (
+            await db.execute(
+                select(CharacterLorebook.lorebook_id).where(
+                    CharacterLorebook.character_id == char.id,
+                    CharacterLorebook.enabled == True,  # noqa: E712
+                )
+            )
+        ).scalars().all()
+        lore_chunks: list[str] = []
+        if bound_ids:
+            entries = (
+                await db.execute(
+                    select(LorebookEntry)
+                    .where(
+                        LorebookEntry.lorebook_id.in_(bound_ids),
+                        LorebookEntry.enabled == True,  # noqa: E712
+                        LorebookEntry.trigger_mode == "constant",
+                    )
+                    .order_by(LorebookEntry.insertion_order.asc())
+                )
+            ).scalars().all()
+            # Prioritize appearance/image entries first
+            appearance_kw = ("形象", "外貌", "外型", "身材", "设定", "appearance", "body", "look")
+            prioritized = sorted(
+                entries,
+                key=lambda e: (
+                    0 if any(k in (e.name or "").lower() for k in appearance_kw) else 1,
+                    e.insertion_order,
+                ),
+            )
+            for ent in prioritized[:6]:
+                if ent.content and ent.content.strip():
+                    lore_chunks.append(f"[{ent.name}]\n{ent.content.strip()[:1000]}")
+
+        text_tags = await extract_character_visual_anchor_from_text(
+            character_name=char.name,
+            description=char.description or "",
+            personality=char.personality or "",
+            lorebook_text="\n\n".join(lore_chunks),
+        )
+        if text_tags:
+            anchor_tags = text_tags
+            visual_anchor["vision_tags"] = text_tags
+            visual_anchor["character_tags"] = text_tags
+            char.visual_anchor_json = json.dumps(visual_anchor, ensure_ascii=False)
+            await db.commit()
+        else:
+            desc_parts = [f"Character Name: {char.name}"]
+            if char.description and char.description.strip():
+                desc_parts.append(char.description.strip()[:800])
+            if char.personality and char.personality.strip():
+                desc_parts.append(char.personality.strip()[:200])
+            if lore_chunks:
+                desc_parts.append("\n".join(lore_chunks)[:1200])
+            anchor_tags = "\n".join(desc_parts)
 
     res = await enhance_visual_prompt_with_nanogpt(
-        visual_cue=swipe.visual_cue or swipe.raw_content[:300],
+        visual_cue=swipe.visual_cue or swipe.raw_content[:800],
         character_anchor=anchor_tags,
         target_style=body.target_style,
+        model_profile=body.model_profile,
         extra_instructions=body.extra_instructions,
     )
     return PromptEnhanceResponse(
@@ -498,6 +562,42 @@ async def enhance_prompt(
         negative_prompt=res.negative_prompt,
         suggested_aspect_ratio=res.suggested_aspect_ratio,
         used_llm=res.used_llm,
+        model_profile=res.model_profile,
+        recommended_steps=res.recommended_steps,
+        recommended_cfg_scale=res.recommended_cfg_scale,
+    )
+
+
+@router.post("/media/video-prompt-enhance", response_model=VideoPromptEnhanceResponse)
+async def enhance_video_prompt(
+    body: VideoPromptEnhanceRequest,
+    db: AsyncSession = Depends(get_db),
+) -> VideoPromptEnhanceResponse:
+    visual_cue = ""
+    source_prompt = ""
+
+    if body.source_media_id:
+        src = await db.get(MediaAsset, body.source_media_id)
+        if src:
+            source_prompt = (src.prompt or "").strip()
+            if not body.swipe_id and src.swipe_id:
+                body.swipe_id = src.swipe_id
+
+    if body.swipe_id:
+        swipe = await db.get(MessageSwipe, body.swipe_id)
+        if swipe:
+            visual_cue = (swipe.visual_cue or swipe.raw_content or "").strip()[:800]
+
+    motion_prompt, dur_sec, used_llm = await enhance_video_motion_prompt_with_nanogpt(
+        visual_cue=visual_cue,
+        source_image_prompt=source_prompt,
+        model=body.model,
+        extra_instructions=body.extra_instructions,
+    )
+    return VideoPromptEnhanceResponse(
+        motion_prompt=motion_prompt,
+        suggested_duration_sec=dur_sec,
+        used_llm=used_llm,
     )
 
 
@@ -681,6 +781,65 @@ async def delete_media_asset(asset_id: str, db: AsyncSession = Depends(get_db)) 
 # ----------------------------------------------------------------------
 # 4. Civitai Checkpoints & LoRAs Resource Presets
 # ----------------------------------------------------------------------
+@router.get("/media/audiocpp/info")
+async def get_audiocpp_info() -> dict[str, Any]:
+    """Probe local audio.cpp server (/v1/models) and scan voice-library/*.wav strictly direct."""
+    import httpx
+    from app.core.config import PROJECT_ROOT
+
+    settings = get_settings()
+    base_url = settings.audiocpp_base_url.rstrip("/")
+    reachable = False
+    models: list[dict[str, Any]] = []
+    error_detail: str | None = None
+
+    try:
+        async with httpx.AsyncClient(proxy=None, trust_env=False, timeout=3.0) as client:
+            resp = await client.get(f"{base_url}/v1/models")
+            if resp.status_code == 200:
+                reachable = True
+                for item in resp.json().get("data", []):
+                    if isinstance(item, dict) and item.get("id"):
+                        models.append(
+                            {
+                                "id": str(item["id"]),
+                                "family": str(item.get("family") or ""),
+                                "loaded": bool(item.get("loaded", False)),
+                            }
+                        )
+            else:
+                error_detail = f"HTTP {resp.status_code}"
+    except Exception as exc:
+        error_detail = str(exc)
+
+    # Scan local voice-library directory
+    vdir_raw = Path(settings.audiocpp_voice_dir)
+    vdir = vdir_raw if vdir_raw.is_absolute() else (PROJECT_ROOT / vdir_raw).resolve()
+    voices: list[dict[str, str]] = []
+    prompts_map: dict[str, str] = {}
+    prompt_file = vdir / "prompt_text"
+    if prompt_file.is_file():
+        for line in prompt_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if "|" in line:
+                vname, vtxt = line.split("|", 1)
+                prompts_map[vname.strip()] = vtxt.strip()
+    if vdir.is_dir():
+        for wav in sorted(vdir.glob("*.wav")):
+            stem = wav.stem
+            voices.append({"id": stem, "prompt_text": prompts_map.get(stem, "")})
+
+    return {
+        "reachable": reachable,
+        "base_url": base_url,
+        "active_model": settings.audiocpp_model,
+        "active_voice": settings.audiocpp_voice,
+        "voice_dir": str(vdir),
+        "models": models,
+        "voices": voices,
+        "error": error_detail,
+    }
+
+
 @router.get("/media/runware-models")
 async def search_live_runware_models(
     q: str = Query(default="Illustrious", min_length=1, max_length=80),
@@ -726,6 +885,32 @@ async def create_civitai_resource(
         is_favorite=1 if body.is_favorite else 0,
     )
     db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return _civitai_to_out(row)
+
+
+@router.patch("/civitai-resources/{resource_id}", response_model=CivitaiResourceOut)
+async def update_civitai_resource(
+    resource_id: str,
+    body: CivitaiResourceUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> CivitaiResourceOut:
+    row = await db.get(CivitaiResource, resource_id)
+    if not row:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "资源不存在"})
+    if body.name is not None:
+        row.name = body.name.strip()
+    if body.base_model is not None:
+        row.base_model = body.base_model.strip()
+    if body.default_weight is not None:
+        row.default_weight = body.default_weight
+    if body.trigger_words is not None:
+        row.trigger_words = body.trigger_words.strip()
+    if body.notes is not None:
+        row.notes = body.notes.strip()
+    if body.is_favorite is not None:
+        row.is_favorite = 1 if body.is_favorite else 0
     await db.commit()
     await db.refresh(row)
     return _civitai_to_out(row)

@@ -3,13 +3,20 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookMarked,
+  Check,
+  ChevronDown,
+  Copy,
   FlaskConical,
   Globe,
   Link2,
+  Maximize2,
+  Pencil,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 
 import { api } from "@/lib/api";
@@ -42,6 +49,13 @@ export function LorebookPanel() {
   const [editingEntry, setEditingEntry] = useState<Partial<LorebookEntry> | null>(null);
   const [keysInput, setKeysInput] = useState("");
   const [secKeysInput, setSecKeysInput] = useState("");
+
+  // Reader & Filter UX
+  const [entrySearch, setEntrySearch] = useState("");
+  const [entryFilter, setEntryFilter] = useState<"all" | "enabled" | "constant" | "selective">("all");
+  const [expandedEntryIds, setExpandedEntryIds] = useState<Record<string, boolean>>({});
+  const [readingEntry, setReadingEntry] = useState<LorebookEntry | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Trigger Simulator
   const [simText, setSimText] = useState("");
@@ -281,7 +295,7 @@ export function LorebookPanel() {
 
             <textarea
               required
-              rows={3}
+              rows={8}
               value={editingEntry.content ?? ""}
               onChange={(e) =>
                 setEditingEntry((prev) => ({ ...prev, content: e.target.value }))
@@ -360,15 +374,73 @@ export function LorebookPanel() {
           </form>
         )}
 
+        {/* Entry Search & Filter Bar */}
+        <div className="space-y-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#9C8F88]" />
+            <input
+              value={entrySearch}
+              onChange={(e) => setEntrySearch(e.target.value)}
+              placeholder="搜索条目名称、触发词或正文内容..."
+              className="w-full rounded-xl border border-[#E5DBD0] bg-white py-1.5 pl-8 pr-3 text-[11.5px] text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+            {(
+              [
+                { id: "all", label: `全部 (${activeLorebookDetail.entries.length})` },
+                {
+                  id: "enabled",
+                  label: `已启用 (${activeLorebookDetail.entries.filter((e) => e.enabled).length})`,
+                },
+                { id: "constant", label: "🟢 绿灯常驻" },
+                { id: "selective", label: "🔵 蓝灯触发" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setEntryFilter(f.id)}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 transition",
+                  entryFilter === f.id
+                    ? "border-[var(--accent)]/55 bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
+                    : "border-[#E6DCD2] bg-white text-[#6B5E57] hover:border-[var(--accent)]/35"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Entry Cards */}
         <div className="space-y-2">
-          {activeLorebookDetail.entries.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#E2D8CC] p-6 text-center text-[#9A8E88]">
-              暂无条目，点击右上角「新增条目」添加绿灯常驻或蓝灯触发设定。
-            </div>
-          ) : (
-            activeLorebookDetail.entries.map((entry) => {
+          {(() => {
+            const q = entrySearch.trim().toLowerCase();
+            const filteredEntries = activeLorebookDetail.entries.filter((e) => {
+              if (entryFilter === "enabled" && !e.enabled) return false;
+              if (entryFilter === "constant" && e.trigger_mode !== "constant") return false;
+              if (entryFilter === "selective" && e.trigger_mode === "constant") return false;
+              if (!q) return true;
+              return (
+                e.name.toLowerCase().includes(q) ||
+                e.content.toLowerCase().includes(q) ||
+                e.keys.some((k) => k.toLowerCase().includes(q))
+              );
+            });
+            if (filteredEntries.length === 0) {
+              return (
+                <div className="rounded-2xl border border-dashed border-[#E2D8CC] p-6 text-center text-[#9A8E88]">
+                  {activeLorebookDetail.entries.length === 0
+                    ? "暂无条目，点击右上角「新增条目」添加绿灯常驻或蓝灯触发设定。"
+                    : "没有匹配该筛选条件的世界书条目。"}
+                </div>
+              );
+            }
+            return filteredEntries.map((entry) => {
               const isConst = entry.trigger_mode === "constant";
+              const isExpanded = !!expandedEntryIds[entry.id];
               return (
                 <div
                   key={entry.id}
@@ -380,7 +452,9 @@ export function LorebookPanel() {
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => openEntryEditor(entry)}
+                      onClick={() =>
+                        setExpandedEntryIds((prev) => ({ ...prev, [entry.id]: !prev[entry.id] }))
+                      }
                       className="min-w-0 flex-1 text-left"
                     >
                       <div className="flex items-center gap-1.5">
@@ -397,11 +471,17 @@ export function LorebookPanel() {
                         <span className="shrink-0 text-[10px] text-[#9A8E88]">
                           {entry.token_count} tok
                         </span>
+                        <ChevronDown
+                          className={cn(
+                            "h-3 w-3 shrink-0 text-[#A49892] transition",
+                            isExpanded && "rotate-180"
+                          )}
+                        />
                       </div>
 
                       {!isConst && entry.keys.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
-                          {entry.keys.slice(0, 5).map((k, idx) => (
+                          {entry.keys.slice(0, isExpanded ? 20 : 5).map((k, idx) => (
                             <span
                               key={idx}
                               className="rounded-full bg-[#EDF3FA] px-2 py-0.5 text-[10px] text-[#356399]"
@@ -412,12 +492,33 @@ export function LorebookPanel() {
                         </div>
                       )}
 
-                      <p className="mt-1.5 m-0 line-clamp-2 text-[11px] leading-relaxed text-[#786B65]">
+                      <p
+                        className={cn(
+                          "mt-1.5 m-0 text-[11.5px] leading-relaxed text-[#5F524C] whitespace-pre-wrap break-words",
+                          !isExpanded && "line-clamp-3 text-[#786B65]"
+                        )}
+                      >
                         {entry.content}
                       </p>
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <button
+                        type="button"
+                        title="大窗仔细阅读"
+                        onClick={() => setReadingEntry(entry)}
+                        className="rounded-full p-1 text-[#8E817A] hover:bg-[#F3ECE4] hover:text-[var(--accent)]"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="编辑此条目"
+                        onClick={() => openEntryEditor(entry)}
+                        className="rounded-full p-1 text-[#8E817A] hover:bg-[#F3ECE4] hover:text-[#1F1A17]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
                       <input
                         type="checkbox"
                         checked={entry.enabled}
@@ -427,10 +528,11 @@ export function LorebookPanel() {
                           })
                         }
                         title="启用 / 停用"
-                        className="h-3.5 w-3.5 accent-[var(--accent)]"
+                        className="mx-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
                       />
                       <button
                         type="button"
+                        title="删除条目"
                         onClick={() =>
                           deleteLorebookEntry(activeLorebookDetail.id, entry.id)
                         }
@@ -449,9 +551,104 @@ export function LorebookPanel() {
                   )}
                 </div>
               );
-            })
-          )}
+            });
+          })()}
         </div>
+
+        {/* Full-Screen Reader Modal for Long Lorebook Entries */}
+        {readingEntry && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+            onClick={() => setReadingEntry(null)}
+          >
+            <div
+              className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E6DCD2] bg-[#FBF9F6] shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[#EAE0D6] px-5 py-3.5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "h-2.5 w-2.5 shrink-0 rounded-full",
+                        readingEntry.trigger_mode === "constant" ? "bg-[#3E8E63]" : "bg-[#4A7BB8]"
+                      )}
+                    />
+                    <h3 className="m-0 truncate text-sm font-semibold text-[#1F1A17]">
+                      {readingEntry.name}
+                    </h3>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[#8E817A]">
+                    {readingEntry.trigger_mode === "constant" ? "绿灯常驻 (Zone 1)" : "蓝灯关键词触发 (Zone 3)"} ·{" "}
+                    {readingEntry.content.length} 字 · 约 {readingEntry.token_count} tokens · 排序 {readingEntry.insertion_order}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(readingEntry.content);
+                      setCopiedId(readingEntry.id);
+                      setTimeout(() => setCopiedId(null), 1500);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#E5DBD0] bg-white px-2.5 py-1 text-[11px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                  >
+                    {copiedId === readingEntry.id ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#2E744E]" />
+                        已复制
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        复制全文
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = readingEntry;
+                      setReadingEntry(null);
+                      openEntryEditor(target);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-3 py-1 text-[11px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    去编辑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReadingEntry(null)}
+                    className="rounded-full p-1.5 text-[#8A7D76] hover:bg-black/5 hover:text-[#1F1A17]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {readingEntry.keys.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-[#EFE7DE] bg-[#F7F3EE] px-5 py-2">
+                  <span className="text-[11px] text-[#8E817A]">触发词：</span>
+                  {readingEntry.keys.map((k, idx) => (
+                    <span
+                      key={idx}
+                      className="rounded-full bg-[#EDF3FA] px-2.5 py-0.5 text-[11px] text-[#356399]"
+                    >
+                      {k}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex-1 overflow-y-auto px-6 py-4">
+                <div className="whitespace-pre-wrap break-words text-[13.5px] leading-[1.8] text-[#2A231F]">
+                  {readingEntry.content}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

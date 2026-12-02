@@ -370,3 +370,109 @@ async def test_m3_tts_cache_runware_image_and_spicy_video_state_machine(
 
     await dispose_engine()
     get_settings.cache_clear()
+
+
+def test_m3_llm_status_emo_vector_director() -> None:
+    from app.services.semantic_splitter import split_semantic_content
+    from app.services.tts_router import resolve_emotion_vector
+
+    raw = (
+        '*她耳尖微红，却仍扬起下巴瞪你。*\n'
+        '"哼，谁稀罕你的关心。"\n'
+        '<status>\n'
+        '{"affinity": 60, "intimacy": 48, "mood": "嘴硬却心动", '
+        '"emo_vector": [0.15, 0.35, 0.0, 0.2, 0.15, 0.0, 0.15, 0.0], "emo_alpha": 0.82}\n'
+        '</status>'
+    )
+    split = split_semantic_content(raw)
+    assert split.status_json is not None
+    assert split.status_json["emo_vector"] == [0.15, 0.35, 0.0, 0.2, 0.15, 0.0, 0.15, 0.0]
+    assert split.status_json["emo_alpha"] == 0.82
+    assert "extras" not in split.status_json
+
+    # 1) Auto mode prefers LLM-directed 8D emo_vector + emo_alpha over profile default alpha
+    vec, alpha, label = resolve_emotion_vector(
+        mood_text=split.status_json["mood"],
+        spoken_text=split.spoken_text,
+        status_emo_vector=split.status_json["emo_vector"],
+        status_emo_alpha=split.status_json["emo_alpha"],
+        profile_emo_alpha=0.60,
+    )
+    assert vec == [0.15, 0.35, 0.0, 0.2, 0.15, 0.0, 0.15, 0.0]
+    assert alpha == 0.82
+    assert label == "LLM·嘴硬却心动"
+
+    # 2) Explicit manual preset overrides LLM vector
+    vec2, _, label2 = resolve_emotion_vector(
+        mood_text=split.status_json["mood"],
+        status_emo_vector=split.status_json["emo_vector"],
+        emo_preset="sad",
+    )
+    assert label2 == "sad"
+    assert vec2[2] > 0.5
+
+    # 3) Legacy turns without emo_vector still match expanded rich RP moods (not calm!)
+    _, _, leg1 = resolve_emotion_vector(mood_text="被冒犯却起了兴趣")
+    _, _, leg2 = resolve_emotion_vector(mood_text="被搅得发软却嘴硬")
+    assert leg1 != "calm"
+    assert leg2 != "calm"
+
+
+@pytest.mark.asyncio
+async def test_m3_runware_character_card_img2img_and_ip_adapter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+    from PIL import Image
+    from app.services.runware_service import generate_runware_image
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("RUNWARE_API_KEY", "rw_test_key")
+    get_settings.cache_clear()
+
+    # Create a real local character card portrait PNG
+    ref_png = tmp_path / "char_card.png"
+    Image.new("RGBA", (640, 960), (210, 140, 150, 255)).save(ref_png, format="PNG")
+
+    # Mock Runware HTTP responses
+    fake_webp_buf = io.BytesIO()
+    Image.new("RGB", (512, 512), (240, 220, 210)).save(fake_webp_buf, format="WEBP")
+    fake_webp = fake_webp_buf.getvalue()
+
+    captured_payloads: list[dict] = []
+
+    class FakeResp:
+        def __init__(self, status_code=200, json_data=None, content=b""):
+            self.status_code = status_code
+            self._json = json_data
+            self.content = content
+            self.text = ""
+
+        def json(self):
+            return self._json
+
+    class FakeClient:
+        async def post(self, url, headers=None, json=None, timeout=None):
+            captured_payloads.append(json[0])
+            return FakeResp(200, {"data": [{"imageURL": "https://cdn.example.invalid/out.webp", "seed": 42, "cost": 0.002}]})
+
+        async def get(self, url, timeout=None):
+            return FakeResp(200, content=fake_webp)
+
+    await generate_runware_image(
+        model_air_id="civitai:818750@915538",
+        positive_prompt="1girl, warm lamplight",
+        reference_image_path=ref_png,
+        reference_mode="both",
+        reference_strength=0.74,
+        ip_adapter_model="runware:55@2",
+        ip_adapter_weight=0.65,
+        client=FakeClient(),
+    )
+
+    assert len(captured_payloads) == 1
+    sent = captured_payloads[0]
+    assert sent["seedImage"].startswith("data:image/jpeg;base64,")
+    assert sent["strength"] == 0.74
+    assert sent["ipAdapters"][0]["model"] == "runware:55@2"
+    assert sent["ipAdapters"][0]["weight"] == 0.65
+    assert sent["ipAdapters"][0]["guideImages"][0].startswith("data:image/jpeg;base64,")
+    get_settings.cache_clear()

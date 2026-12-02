@@ -21,6 +21,7 @@ export default function App() {
     galleryOpen,
     setGalleryOpen,
     setLeftOpen,
+    setRightOpen,
     bootstrap,
   } = useWorkspaceStore();
 
@@ -95,6 +96,8 @@ export default function App() {
         setLeftOpen(true);
       } else if (dx <= -70 && useWorkspaceStore.getState().leftOpen) {
         setLeftOpen(false);
+      } else if (start.x >= window.innerWidth - 32 && dx <= -58) {
+        setRightOpen(true);
       }
     };
     window.addEventListener("touchstart", onTouchStart, { passive: true });
@@ -103,7 +106,7 @@ export default function App() {
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
     };
-  }, [setLeftOpen]);
+  }, [setLeftOpen, setRightOpen]);
 
   // Global Boss Key listener: Alt+P or rapid double-Esc (< 380ms)
   useEffect(() => {
@@ -114,12 +117,22 @@ export default function App() {
         return;
       }
       if (e.key === "Escape") {
+        const target = e.target as HTMLElement | null;
+        if (target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "")) return;
         if (useMediaStore.getState().lightboxAsset) {
           useMediaStore.getState().setLightboxAsset(null);
           return;
         }
         if (useWorkspaceStore.getState().galleryOpen) {
           useWorkspaceStore.getState().setGalleryOpen(false);
+          return;
+        }
+        if (useWorkspaceStore.getState().rightOpen) {
+          useWorkspaceStore.getState().setRightOpen(false);
+          return;
+        }
+        if (useWorkspaceStore.getState().leftOpen) {
+          useWorkspaceStore.getState().setLeftOpen(false);
           return;
         }
         const now = Date.now();

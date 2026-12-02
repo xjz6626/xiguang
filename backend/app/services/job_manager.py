@@ -24,9 +24,10 @@ from app.core.database import get_session_factory
 from app.core.events import get_event_bus
 from app.models import Character, ChatSession, MediaAsset, MediaJob
 from app.models.base import utcnow
-from app.services.runware_service import generate_runware_image
+from app.services.runware_service import generate_runware_image, is_qwen_edit_model
 from app.services.video_service import (
     download_video_to_media,
+    infer_video_aspect_ratio,
     poll_nanogpt_video_status,
     prepare_source_image_data_uri,
     submit_nanogpt_video,
@@ -246,8 +247,9 @@ class MediaJobManager:
         ip_adapter_model = str(payload.get("ip_adapter_model") or "runware:55@2")
         ip_adapter_weight = float(payload.get("ip_adapter_weight") or 0.65)
 
+        qwen_edit = is_qwen_edit_model(model_air_id)
         ref_image_path: Path | None = None
-        if reference_mode != "none" and model_air_id != "demo/warm-canvas":
+        if (reference_mode != "none" or qwen_edit) and model_air_id != "demo/warm-canvas":
             settings = get_settings()
             factory = get_session_factory()
             async with factory() as db:
@@ -267,11 +269,14 @@ class MediaJobManager:
                                 ref_image_path = cand
 
         effective_ref_mode = reference_mode if ref_image_path is not None else "none"
-        mode_hint = {
-            "img2img": f"参考角色立绘以图生图 (重绘 {reference_strength:.2f})",
-            "ip_adapter": f"参考角色立绘外观 (IP-Adapter {ip_adapter_weight:.2f})",
-            "both": f"以图生图+外观双锁定 ({reference_strength:.2f}/{ip_adapter_weight:.2f})",
-        }.get(effective_ref_mode, "文生图")
+        if qwen_edit and ref_image_path is not None:
+            mode_hint = "Qwen-Image-Edit 锁脸换装修图"
+        else:
+            mode_hint = {
+                "img2img": f"参考角色立绘以图生图 (重绘 {reference_strength:.2f})",
+                "ip_adapter": f"参考角色立绘外观 (IP-Adapter {ip_adapter_weight:.2f})",
+                "both": f"以图生图+外观双锁定 ({reference_strength:.2f}/{ip_adapter_weight:.2f})",
+            }.get(effective_ref_mode, "文生图")
 
         await self._update_job(
             job_id,
@@ -411,12 +416,13 @@ class MediaJobManager:
                 status_message=f"正在向 NanoGPT 提交 {model} 图生视频任务...",
                 elapsed_sec=int(time.monotonic() - started),
             )
+            resolved_aspect = aspect_ratio or infer_video_aspect_ratio(source_width, source_height)
             external_task_id, immediate_url = await submit_nanogpt_video(
                 model=model,
                 motion_prompt=motion_prompt,
                 image_data_uri=data_uri,
                 duration_sec=duration_sec,
-                aspect_ratio=aspect_ratio,
+                aspect_ratio=resolved_aspect,
             )
             await self._update_job(
                 job_id,
@@ -429,6 +435,7 @@ class MediaJobManager:
             video_url = immediate_url
 
         # Adaptive backoff polling loop (3s for first 30s, then 5s up to 10 min)
+        consecutive_transient_errors = 0
         while not video_url:
             if job_id in self._cancelled:
                 return
@@ -444,6 +451,18 @@ class MediaJobManager:
                 model=model,
             )
             elapsed_int = int(time.monotonic() - started)
+            if poll.transient_error:
+                consecutive_transient_errors += 1
+                if consecutive_transient_errors >= 6:
+                    raise RuntimeError(poll.error_message or "连续多次轮询视频状态失败")
+                await self._update_job(
+                    job_id,
+                    status="polling",
+                    status_message=f"{model} 渲染中 · {elapsed_int}s（网络重连 {consecutive_transient_errors}/6）",
+                    elapsed_sec=elapsed_int,
+                )
+                continue
+            consecutive_transient_errors = 0
             if poll.state == "completed" and poll.video_url:
                 video_url = poll.video_url
                 cost_usd = poll.cost_usd

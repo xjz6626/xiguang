@@ -17,6 +17,8 @@ RUNTIME_SETTING_KEYS: tuple[str, ...] = (
     "nanogpt_base_url",
     "nanogpt_default_model",
     "nanogpt_fast_model",
+    "xai_api_key",
+    "xai_base_url",
     "runware_api_key",
     "openrouter_api_key",
     "groq_api_key",
@@ -25,10 +27,15 @@ RUNTIME_SETTING_KEYS: tuple[str, ...] = (
     "indextts_dir",
     "indextts_preload_on_startup",
     "indextts_idle_unload_seconds",
+    "audiocpp_base_url",
+    "audiocpp_model",
+    "audiocpp_voice",
+    "global_rp_system_prompt",
 )
 
 SECRET_SETTING_KEYS: set[str] = {
     "nanogpt_api_key",
+    "xai_api_key",
     "runware_api_key",
     "openrouter_api_key",
     "groq_api_key",

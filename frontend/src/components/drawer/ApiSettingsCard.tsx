@@ -21,19 +21,22 @@ export function ApiSettingsCard() {
 
   // Secret draft inputs (empty string = leave untouched; explicit clear button wipes)
   const [nanogptKey, setNanogptKey] = useState("");
+  const [xaiKey, setXaiKey] = useState("");
   const [runwareKey, setRunwareKey] = useState("");
   const [pinDraft, setPinDraft] = useState("");
   const [showSecrets, setShowSecrets] = useState(false);
 
   // Non-secret editable fields
   const [nanogptBaseUrl, setNanogptBaseUrl] = useState("https://nano-gpt.com/api/v1");
-  const [fastModel, setFastModel] = useState("deepseek-chat");
+  const [xaiBaseUrl, setXaiBaseUrl] = useState("https://api.x.ai/v1");
+  const [fastModel, setFastModel] = useState("deepseek/deepseek-v4.1-flash-uncensored");
   const [proxyUrl, setProxyUrl] = useState("http://127.0.0.1:7897");
   const [idleUnloadSec, setIdleUnloadSec] = useState(600);
   const [preloadOnStartup, setPreloadOnStartup] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testingXai, setTestingXai] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadSettings = async () => {
@@ -41,6 +44,7 @@ export function ApiSettingsCard() {
       const data = await api.getRuntimeSettings();
       setCurrent(data);
       setNanogptBaseUrl(data.nanogpt_base_url);
+      if (data.xai_base_url) setXaiBaseUrl(data.xai_base_url);
       setFastModel(data.nanogpt_fast_model);
       setProxyUrl(data.outbound_proxy_url);
       setIdleUnloadSec(data.indextts_idle_unload_seconds);
@@ -61,18 +65,21 @@ export function ApiSettingsCard() {
     try {
       const payload: Record<string, unknown> = {
         nanogpt_base_url: nanogptBaseUrl.trim(),
+        xai_base_url: xaiBaseUrl.trim() || "https://api.x.ai/v1",
         nanogpt_fast_model: fastModel.trim(),
         outbound_proxy_url: proxyUrl.trim(),
         indextts_idle_unload_seconds: Math.max(0, Number(idleUnloadSec) || 0),
         indextts_preload_on_startup: preloadOnStartup,
       };
       if (nanogptKey.trim()) payload.nanogpt_api_key = nanogptKey.trim();
+      if (xaiKey.trim()) payload.xai_api_key = xaiKey.trim();
       if (runwareKey.trim()) payload.runware_api_key = runwareKey.trim();
       if (pinDraft.trim()) payload.app_pin = pinDraft.trim();
 
       const updated = await api.updateRuntimeSettings(payload);
       setCurrent(updated);
       setNanogptKey("");
+      setXaiKey("");
       setRunwareKey("");
       setPinDraft("");
       await refreshSystemStatus();
@@ -84,7 +91,9 @@ export function ApiSettingsCard() {
     }
   };
 
-  const handleClearSecret = async (field: "nanogpt_api_key" | "runware_api_key" | "app_pin") => {
+  const handleClearSecret = async (
+    field: "nanogpt_api_key" | "xai_api_key" | "runware_api_key" | "app_pin"
+  ) => {
     setSaving(true);
     setFeedback(null);
     try {
@@ -101,12 +110,44 @@ export function ApiSettingsCard() {
     setTesting(true);
     setFeedback(null);
     try {
+      if (nanogptKey.trim()) {
+        const updated = await api.updateRuntimeSettings({
+          nanogpt_api_key: nanogptKey.trim(),
+          nanogpt_base_url: nanogptBaseUrl.trim(),
+        });
+        setCurrent(updated);
+        setNanogptKey("");
+        await refreshSystemStatus();
+      }
       const res = await api.testNanoGPT();
       setFeedback({ ok: res.ok, text: res.message });
     } catch (err: any) {
       setFeedback({ ok: false, text: err?.message ?? "测试失败" });
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleTestXai = async () => {
+    setTestingXai(true);
+    setFeedback(null);
+    try {
+      if (xaiKey.trim() || xaiBaseUrl.trim() !== (current?.xai_base_url || "https://api.x.ai/v1")) {
+        const patch: Record<string, unknown> = {
+          xai_base_url: xaiBaseUrl.trim() || "https://api.x.ai/v1",
+        };
+        if (xaiKey.trim()) patch.xai_api_key = xaiKey.trim();
+        const updated = await api.updateRuntimeSettings(patch);
+        setCurrent(updated);
+        setXaiKey("");
+        await refreshSystemStatus();
+      }
+      const res = await api.testXai();
+      setFeedback({ ok: res.ok, text: res.message });
+    } catch (err: any) {
+      setFeedback({ ok: false, text: err?.message ?? "测试 xAI 失败" });
+    } finally {
+      setTestingXai(false);
     }
   };
 
@@ -174,6 +215,59 @@ export function ApiSettingsCard() {
         </div>
       </div>
 
+      {/* xAI Grok API Key (Dedicated Direct Provider) */}
+      <div className="space-y-1">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-[#5F524C]">Grok / xAI API Key（独立接口 · 对话 &amp; 画词润色）</span>
+          <div className="flex items-center gap-1.5">
+            {current?.xai_api_key_set && (
+              <>
+                <span className="font-mono text-[10px] text-[#3E7B5A]">
+                  {current.xai_api_key_masked}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleClearSecret("xai_api_key")}
+                  title="清除已保存的 xAI Grok Key"
+                  className="text-[#A49892] hover:text-[#B04558]"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="flex gap-1.5">
+          <input
+            type={showSecrets ? "text" : "password"}
+            value={xaiKey}
+            onChange={(e) => setXaiKey(e.target.value)}
+            placeholder={
+              current?.xai_api_key_set
+                ? "留空保持现有 Grok Key 不变，输入则覆盖..."
+                : "粘贴 xAI API Key（xai-...）"
+            }
+            className="flex-1 rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-1.5 font-mono text-[11.5px] text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleTestXai}
+            disabled={testingXai}
+            title="经本地代理测试 xAI Grok 连通性"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#E5DBD0] bg-white px-2.5 py-1 text-[11px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)] disabled:opacity-50"
+          >
+            {testingXai ? <Loader2 className="h-3 w-3 animate-spin" /> : <PlugZap className="h-3 w-3" />}
+            测试
+          </button>
+        </div>
+        <input
+          value={xaiBaseUrl}
+          onChange={(e) => setXaiBaseUrl(e.target.value)}
+          placeholder="https://api.x.ai/v1"
+          className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1 font-mono text-[10.5px] text-[#6B5E57] focus:border-[var(--accent)] focus:outline-none"
+        />
+      </div>
+
       {/* Runware API Key */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-[11px]">
@@ -221,11 +315,11 @@ export function ApiSettingsCard() {
           />
         </div>
         <div className="space-y-1">
-          <span className="block text-[11px] text-[#5F524C]">画词润色模型</span>
+          <span className="block text-[11px] text-[#5F524C]">画词润色模型（支持 xai/grok...）</span>
           <input
             value={fastModel}
             onChange={(e) => setFastModel(e.target.value)}
-            placeholder="deepseek-chat"
+            placeholder="xai/grok-4-fast-non-reasoning"
             className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-[11px]"
           />
         </div>

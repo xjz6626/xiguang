@@ -47,6 +47,8 @@ export interface LLMConfig {
   max_tokens: number;
   include_status_instruction: boolean;
   inject_runtime_clock: boolean;
+  rp_style_preset?: "intimate" | "standard" | "custom";
+  custom_system_prompt?: string;
 }
 
 export interface SessionSummaryStats {
@@ -77,6 +79,8 @@ export interface StatusData {
   outfit?: string;
   location?: string;
   time?: string;
+  emo_vector?: number[];
+  emo_alpha?: number;
   extras?: Record<string, unknown>;
 }
 
@@ -264,10 +268,11 @@ export interface SystemStatus {
   proxy_ok: boolean;
   proxy_detail: string;
   nanogpt_configured: boolean;
+  xai_configured?: boolean;
   runware_configured: boolean;
   default_model: string;
   fast_model: string;
-  tts_engine: "indextts" | "edge";
+  tts_engine: "audiocpp" | "indextts" | "edge";
   indextts_mode: string;
   indextts_loaded: boolean;
   indextts_warmed_up: boolean;
@@ -294,6 +299,9 @@ export interface PromptEnhanceResponse {
   negative_prompt: string;
   suggested_aspect_ratio: string;
   used_llm: boolean;
+  model_profile: string;
+  recommended_steps: number;
+  recommended_cfg_scale: number;
 }
 
 export interface LoRAWeightItem {
@@ -357,6 +365,9 @@ export interface VoiceProfile {
 export interface RuntimeSettings {
   nanogpt_api_key_set: boolean;
   nanogpt_api_key_masked: string | null;
+  xai_api_key_set?: boolean;
+  xai_api_key_masked?: string | null;
+  xai_base_url?: string;
   runware_api_key_set: boolean;
   runware_api_key_masked: string | null;
   openrouter_api_key_set: boolean;
@@ -371,4 +382,20 @@ export interface RuntimeSettings {
   indextts_dir: string;
   indextts_preload_on_startup: boolean;
   indextts_idle_unload_seconds: number;
+  audiocpp_base_url?: string;
+  audiocpp_model?: string;
+  audiocpp_voice?: string;
+  global_rp_system_prompt?: string;
+  default_intimate_prompt?: string;
+}
+
+export interface AudioCppInfo {
+  reachable: boolean;
+  base_url: string;
+  active_model: string;
+  active_voice: string;
+  voice_dir: string;
+  models: { id: string; family: string; loaded: boolean }[];
+  voices: { id: string; prompt_text: string }[];
+  error?: string | null;
 }

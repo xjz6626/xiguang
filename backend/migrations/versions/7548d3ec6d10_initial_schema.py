@@ -1,7 +1,7 @@
 """initial_schema
 
 Revision ID: 7548d3ec6d10
-Revises:
+Revises: 
 Create Date: 2026-11-30 20:22:41.737313
 """
 from __future__ import annotations

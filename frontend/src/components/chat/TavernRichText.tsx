@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Heart, MapPin, Shirt, Sparkles, Flame, Clock } from "lucide-react";
+import { ChevronDown, Heart, MapPin, Shirt, Sparkles, Flame, Clock, Volume2 } from "lucide-react";
 
 import { parseTavernContent, type InlineToken } from "@/lib/tavernParser";
 import { cn } from "@/lib/utils";
@@ -91,11 +91,35 @@ export function ThinkCapsule({
   );
 }
 
+const EMO_AXIS_NAMES = ["高兴", "愤怒", "悲伤", "恐惧", "反感", "低落", "惊讶", "自然"] as const;
+
+function summarizeEmoVector(vec?: number[], alpha?: number): { short: string; full: string } | null {
+  if (!Array.isArray(vec) || vec.length < 8) return null;
+  const nums = vec.slice(0, 8).map((v) => (typeof v === "number" && Number.isFinite(v) ? v : 0));
+  const ranked = nums
+    .map((v, i) => ({ name: EMO_AXIS_NAMES[i], val: v }))
+    .filter((x) => x.val > 0.04)
+    .sort((a, b) => b.val - a.val);
+  if (ranked.length === 0) return null;
+  const short = ranked
+    .slice(0, 2)
+    .map((x) => x.name)
+    .join("·");
+  const details = ranked.map((x) => `${x.name} ${x.val.toFixed(2)}`).join(" / ");
+  const alphaStr = typeof alpha === "number" ? ` · 强度 ${alpha.toFixed(2)}` : "";
+  return { short, full: `8维语音导演：${details}${alphaStr}` };
+}
+
 export function StatusCard({ status }: { status: StatusData }) {
   const [showExtras, setShowExtras] = useState(false);
   const hasAffinity = typeof status.affinity === "number";
   const hasIntimacy = typeof status.intimacy === "number";
-  const extrasEntries = status.extras ? Object.entries(status.extras) : [];
+  const emoSummary = summarizeEmoVector(status.emo_vector, status.emo_alpha);
+  const extrasEntries = status.extras
+    ? Object.entries(status.extras).filter(
+        ([k]) => !["emo_vector", "emotion_vector", "emo_alpha", "emotion_alpha"].includes(k.toLowerCase())
+      )
+    : [];
 
   return (
     <motion.div
@@ -171,6 +195,15 @@ export function StatusCard({ status }: { status: StatusData }) {
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent)]">
               <Sparkles className="h-3 w-3" />
               {status.mood}
+            </span>
+          )}
+          {emoSummary && (
+            <span
+              title={emoSummary.full}
+              className="inline-flex items-center gap-1 rounded-full border border-[#E9DFD5] bg-white/80 px-2.5 py-1 text-[#786B65]"
+            >
+              <Volume2 className="h-3 w-3 text-[var(--accent)]/80" />
+              {emoSummary.short}
             </span>
           )}
           {status.outfit && (

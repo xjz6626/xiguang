@@ -223,14 +223,15 @@ def build_visual_cue(
         if m.group(1).strip()
     ]
     if actions:
-        parts.append(f"[动作神态] {'；'.join(actions[:4])}")
+        # Keep the later beats too: undressing and body detail usually come after the opening mood line.
+        parts.append(f"[动作神态] {'；'.join(actions[:8])}")
     else:
         # Fallback to non-quoted narrative text when no *action* tags exist
         narration = _DIALOGUE_RE.sub("", body_prose)
         narration = _THOUGHT_RE.sub("", narration)
         narration = re.sub(r"\s+", " ", narration).strip()
         if narration:
-            parts.append(f"[场景描写] {narration[:220]}")
+            parts.append(f"[场景描写] {narration[:600]}")
 
     if status_json:
         status_bits: list[str] = []
@@ -242,8 +243,34 @@ def build_visual_cue(
             status_bits.append(f"地点: {status_json['location']}")
         if status_json.get("time"):
             status_bits.append(f"时间: {status_json['time']}")
+        extras = status_json.get("extras")
+        if isinstance(extras, dict):
+            for ek, ev in extras.items():
+                val_str = str(ev).strip() if ev is not None else ""
+                if val_str:
+                    status_bits.append(f"{ek}: {val_str}")
         if status_bits:
             parts.append(f"[当前状态] {'，'.join(status_bits)}")
+
+    # Capture Markdown status tables (e.g. character-card body/appearance status tables)
+    table_rows: list[str] = []
+    for raw_line in body_prose.splitlines():
+        line = raw_line.strip()
+        if "|" in line and line.count("|") >= 2:
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if not cells or all(re.fullmatch(r"[-:\s]+", c) for c in cells if c):
+                continue
+            row_text = " / ".join(c for c in cells if c)
+            if row_text:
+                table_rows.append(row_text)
+    if table_rows:
+        parts.append(f"[状态栏细节] {'；'.join(table_rows[:10])[:450]}")
+
+    # Include compact dialogue context so actions/states spoken in quotes are visible to the prompt director
+    spoken = extract_spoken_text(body_prose)
+    if spoken:
+        compact_spoken = re.sub(r"\s+", " ", spoken).strip()[:240]
+        parts.append(f"[台词上下文] {compact_spoken}")
 
     return "\n".join(parts).strip()
 

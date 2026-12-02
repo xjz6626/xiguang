@@ -1,13 +1,15 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
   GitBranch,
+  Search,
   MessageSquarePlus,
   Pencil,
   Pin,
   Plus,
   Sparkles,
+  Trash2,
   Upload,
   User,
   UserPlus,
@@ -55,6 +57,7 @@ export function LeftSidebar() {
     sessionTree,
     selectSession,
     createNewSession,
+    deleteSession,
     createCharacterAndStart,
     switchLeaf,
   } = useWorkspaceStore();
@@ -68,10 +71,93 @@ export function LeftSidebar() {
   const [newDesc, setNewDesc] = useState("");
   const [newFirstMes, setNewFirstMes] = useState("");
   const [creating, setCreating] = useState(false);
+  const [characterSearch, setCharacterSearch] = useState("");
+  const [characterFilter, setCharacterFilter] = useState("全部");
+  const [storiesOpen, setStoriesOpen] = useState(true);
+  const [branchTreeOpen, setBranchTreeOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [characterOrder, setCharacterOrder] = useState<string[]>(() => {
+    try {
+      const saved = window.localStorage.getItem("doai.sidebar.characterOrder");
+      const parsed: unknown = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) && parsed.every((id) => typeof id === "string") ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [draggedCharacterId, setDraggedCharacterId] = useState<string | null>(null);
 
   const activeCharId = sessionTree?.character.id ?? characters[0]?.id ?? null;
   const charSessions = sessions.filter((s) => s.character_id === activeCharId);
   const treeItems = buildTreeRenderList(sessionTree?.tree_nodes ?? []);
+  const characterFilters = useMemo(() => {
+    const tags = Array.from(new Set(characters.flatMap((character) => character.tags))).filter(Boolean);
+    return ["全部", "自建角色", "导入", "收藏", ...tags.filter((tag) => tag !== "自建角色")];
+  }, [characters]);
+  const filteredCharacters = useMemo(() => {
+    const query = characterSearch.trim().toLocaleLowerCase();
+    const orderedCharacters = [...characters].sort((first, second) => {
+      const firstIndex = characterOrder.indexOf(first.id);
+      const secondIndex = characterOrder.indexOf(second.id);
+      return (firstIndex < 0 ? Number.MAX_SAFE_INTEGER : firstIndex) - (secondIndex < 0 ? Number.MAX_SAFE_INTEGER : secondIndex);
+    });
+    return orderedCharacters.filter((character) => {
+      const matchesFilter = characterFilter === "全部" ||
+        (characterFilter === "收藏" ? character.is_pinned :
+          characterFilter === "导入" ? !character.tags.includes("自建角色") : character.tags.includes(characterFilter));
+      return matchesFilter && (!query || [character.name, ...character.tags].some((value) => value.toLocaleLowerCase().includes(query)));
+    });
+  }, [characters, characterSearch, characterFilter, characterOrder]);
+
+  const reorderCharacters = (targetId: string) => {
+    if (!draggedCharacterId || draggedCharacterId === targetId) return;
+    const ids = characters.map((character) => character.id);
+    const currentOrder = [...characterOrder, ...ids.filter((id) => !characterOrder.includes(id))];
+    const fromIndex = currentOrder.indexOf(draggedCharacterId);
+    const toIndex = currentOrder.indexOf(targetId);
+    if (fromIndex < 0 || toIndex < 0) return;
+    currentOrder.splice(fromIndex, 1);
+    currentOrder.splice(toIndex, 0, draggedCharacterId);
+    setCharacterOrder(currentOrder);
+    try {
+      window.localStorage.setItem("doai.sidebar.characterOrder", JSON.stringify(currentOrder));
+    } catch {
+      // Ordering remains available for this session when storage is unavailable.
+    }
+    setDraggedCharacterId(null);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+      if (event.key === "Escape") {
+        setLeftOpen(false);
+        setShowNewCharModal(false);
+        setShowImportModal(false);
+        setShowPersonaModal(false);
+        setEditingCharacter(null);
+        return;
+      }
+      if (typing || !(event.ctrlKey || event.metaKey)) return;
+      if (event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        setLeftOpen(!leftOpen);
+      } else if (event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setLeftOpen(true);
+        requestAnimationFrame(() => searchRef.current?.focus());
+      } else if (/^[1-9]$/.test(event.key)) {
+        const session = charSessions[Number(event.key) - 1];
+        if (session) {
+          event.preventDefault();
+          void selectSession(session.id);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [charSessions, leftOpen, selectSession, setLeftOpen]);
 
   const handleSelectCharacter = async (charId: string) => {
     const existing = sessions.find((s) => s.character_id === charId);
@@ -171,12 +257,34 @@ export function LeftSidebar() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {characters.map((char) => {
+          <div className="relative mb-2.5">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#9C8F88]" />
+            <input
+              type="search"
+              aria-label="搜索角色名称或标签"
+              value={characterSearch}
+              ref={searchRef}
+              onChange={(event) => setCharacterSearch(event.target.value)}
+              placeholder="搜索角色名称或标签..."
+              className="w-full rounded-xl border border-[#E5DBD0] bg-white/80 py-1.5 pl-8 pr-3 text-xs text-[#1F1A17] placeholder:text-[#A49892] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 transition-shadow duration-150"
+            />
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {characterFilters.map((filter) => (
+              <button key={filter} type="button" onClick={() => setCharacterFilter(filter)} className={cn("rounded-full px-2 py-0.5 text-[10px] transition", characterFilter === filter ? "bg-[var(--accent)] text-white" : "bg-white/70 text-[#786B65] hover:bg-white")}>{filter}</button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
+            {filteredCharacters.map((char) => {
               const isSelected = char.id === activeCharId;
               return (
                 <div
                   key={char.id}
+                  draggable
+                  onDragStart={() => setDraggedCharacterId(char.id)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => { event.preventDefault(); reorderCharacters(char.id); }}
+                  onDragEnd={() => setDraggedCharacterId(null)}
                   onClick={() => handleSelectCharacter(char.id)}
                   role="button"
                   tabIndex={0}
@@ -234,15 +342,18 @@ export function LeftSidebar() {
               );
             })}
           </div>
+          {filteredCharacters.length === 0 && (
+            <p className="py-3 text-center text-[11px] text-[#8A7D76]">没有找到匹配的角色</p>
+          )}
         </section>
 
         {/* Stories (Sessions) */}
         {activeCharId && (
           <section>
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase">
+              <button type="button" aria-expanded={storiesOpen} onClick={() => setStoriesOpen((open) => !open)} className="text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase">
                 故事篇章
-              </span>
+              </button>
               <button
                 type="button"
                 onClick={() => createNewSession(activeCharId)}
@@ -253,30 +364,47 @@ export function LeftSidebar() {
                 新篇章
               </button>
             </div>
-            <div className="space-y-1">
+            {storiesOpen && <div className="space-y-1">
               {charSessions.map((sess) => {
                 const active = sess.id === activeSessionId;
                 return (
-                  <button
+                  <div
                     key={sess.id}
-                    type="button"
-                    onClick={() => {
-                      selectSession(sess.id);
-                      if (window.innerWidth < 1024) setLeftOpen(false);
-                    }}
                     className={cn(
-                      "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition",
+                      "group flex w-full items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs transition",
                       active
                         ? "bg-white font-medium text-[var(--accent)] shadow-2xs border border-[#EAE0D7]"
                         : "text-[#5C504A] hover:bg-white/60"
                     )}
                   >
-                    <BookOpen className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                    <span className="privacy-prose truncate">{sess.title}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectSession(sess.id);
+                        if (window.innerWidth < 1024) setLeftOpen(false);
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                      <span className="privacy-prose truncate">{sess.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (window.confirm(`确定删除篇章「${sess.title}」吗？`)) {
+                          await deleteSession(sess.id);
+                        }
+                      }}
+                      title="删除此篇章"
+                      className="shrink-0 rounded-lg p-1 text-[#A49892] opacity-70 transition hover:bg-[#FCECEE] hover:text-[#B04558] group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
                 );
               })}
-            </div>
+            </div>}
           </section>
         )}
 
@@ -284,10 +412,10 @@ export function LeftSidebar() {
         {sessionTree && (
           <section>
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase">
+              <button type="button" onClick={() => setBranchTreeOpen((open) => !open)} aria-expanded={branchTreeOpen} className="inline-flex items-center gap-1 text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase hover:text-[var(--accent)]">
                 <GitBranch className="h-3 w-3" />
-                剧情分支树
-              </span>
+                剧情分支树 · {branchTreeOpen ? "收起" : "展开"}
+              </button>
               <span className="text-[10px] tabular-nums text-[#9C9089]">
                 {sessionTree.tree_nodes.length} 节点
               </span>
@@ -318,7 +446,7 @@ export function LeftSidebar() {
               </div>
             )}
 
-            <div className="space-y-1 rounded-2xl border border-[#EAE0D6] bg-white/70 p-2">
+            {branchTreeOpen && <div className="max-h-[40vh] space-y-1 overflow-y-auto rounded-2xl border border-[#EAE0D6] bg-white/70 p-2">
               {treeItems.map(({ node, indent, isForkPoint }) => (
                 <button
                   key={node.id}
@@ -356,7 +484,7 @@ export function LeftSidebar() {
                   )}
                 </button>
               ))}
-            </div>
+            </div>}
           </section>
         )}
       </div>

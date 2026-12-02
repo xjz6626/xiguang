@@ -5,6 +5,8 @@
 
 # Runtime Data (SQLite DB + Local Media Assets)
 data/
+/audio-cpp/
+/CapsWriter-Offline/
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm

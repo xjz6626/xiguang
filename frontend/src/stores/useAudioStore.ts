@@ -19,7 +19,7 @@ interface AudioPlayerState {
 
   speakSwipe: (
     swipeId: string,
-    opts?: { engine?: "indextts" | "edge"; forceRegenerate?: boolean }
+    opts?: { engine?: "audiocpp" | "indextts" | "edge"; forceRegenerate?: boolean }
   ) => Promise<void>;
   togglePlayPause: () => void;
   seek: (sec: number) => void;
@@ -170,7 +170,9 @@ export const useAudioStore = create<AudioPlayerState>((set, get) => ({
               isLoading: false,
               isStreamingChunks: false,
               notice: done.fallback_used
-                ? "本地 IndexTTS 未就绪，已自动平滑切换至直连 Edge-TTS"
+                ? done.fallback_reason
+                  ? `本地语音引擎已降级至 Edge-TTS：${done.fallback_reason}`
+                  : "本地语音引擎未就绪，已自动平滑切换至直连 Edge-TTS"
                 : done.cached
                   ? "已秒级命中本地语音缓存"
                   : null,

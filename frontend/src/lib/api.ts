@@ -1,4 +1,5 @@
 import type {
+  AudioCppInfo,
   AuthStatus,
   Character,
   CharacterImportResult,
@@ -91,11 +92,28 @@ export const api = {
     request<{ ok: boolean; message: string }>("/api/v1/system/test-nanogpt", {
       method: "POST",
     }),
-  switchTTSEngine: (engine: "indextts" | "edge") =>
-    request<{ tts_engine: "indextts" | "edge" }>("/api/v1/system/tts-engine", {
+  testXai: () =>
+    request<{ ok: boolean; message: string }>("/api/v1/system/test-xai", {
+      method: "POST",
+    }),
+  listXaiModels: (refresh = false) =>
+    request<{
+      models: { id: string; label: string; supports_cache_control: boolean }[];
+      total: number;
+      cached: boolean;
+    }>(`/api/v1/system/xai-models${refresh ? "?refresh=true" : ""}`),
+  listNanoGPTModels: (refresh = false) =>
+    request<{
+      models: { id: string; label: string; supports_cache_control: boolean }[];
+      total: number;
+      cached: boolean;
+    }>(`/api/v1/system/nanogpt-models${refresh ? "?refresh=true" : ""}`),
+  switchTTSEngine: (engine: "audiocpp" | "indextts" | "edge") =>
+    request<{ tts_engine: "audiocpp" | "indextts" | "edge" }>("/api/v1/system/tts-engine", {
       method: "PATCH",
       body: JSON.stringify({ engine }),
     }),
+  getAudioCppInfo: () => request<AudioCppInfo>("/api/v1/media/audiocpp/info"),
   unloadGpuWorker: () =>
     request<{
       unloaded: boolean;
@@ -114,7 +132,7 @@ export const api = {
   // Media, Voice, Runware & Spicy Video (M3)
   synthesizeTTS: (payload: {
     swipe_id: string;
-    engine?: "indextts" | "edge";
+    engine?: "audiocpp" | "indextts" | "edge";
     voice_profile_id?: string | null;
     text_override?: string | null;
     force_regenerate?: boolean;
@@ -126,6 +144,7 @@ export const api = {
   enhanceVisualPrompt: (payload: {
     swipe_id: string;
     target_style: "anime" | "semi_realistic" | "realistic";
+    model_profile?: "wai_illustrious" | "pony" | "z_image_turbo" | "qwen_image";
     extra_instructions?: string;
   }) =>
     request<PromptEnhanceResponse>("/api/v1/media/prompt-enhance", {
@@ -143,15 +162,35 @@ export const api = {
     steps?: number;
     cfg_scale?: number;
     seed?: number | null;
+    reference_mode?: "none" | "img2img" | "ip_adapter" | "both";
+    reference_source?: "character_avatar" | "media_asset";
+    reference_media_id?: string | null;
+    reference_strength?: number;
+    ip_adapter_model?: string;
+    ip_adapter_weight?: number;
   }) =>
     request<MediaJob>("/api/v1/media/image", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  enhanceVideoPrompt: (payload: {
+    source_media_id?: string | null;
+    swipe_id?: string | null;
+    model?: string;
+    extra_instructions?: string;
+  }) =>
+    request<{
+      motion_prompt: string;
+      suggested_duration_sec: number;
+      used_llm: boolean;
+    }>("/api/v1/media/video-prompt-enhance", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
   submitVideoGen: (payload: {
     source_media_id: string;
     swipe_id?: string | null;
-    model: "wan-22-spicy" | "ltx-2.3-spicy";
+    model: string;
     motion_prompt: string;
     duration_sec: number;
     aspect_ratio?: string | null;
@@ -179,6 +218,20 @@ export const api = {
   deleteMediaAsset: (assetId: string) =>
     request<{ deleted: boolean }>(`/api/v1/media/assets/${assetId}`, { method: "DELETE" }),
 
+  searchRunwareModels: (q: string, category: "checkpoint" | "lora" = "checkpoint") =>
+    request<{
+      results: {
+        air_id: string;
+        name: string;
+        architecture: string;
+        category: string;
+        default_weight: number;
+        trigger_words: string;
+      }[];
+      total: number;
+    }>(
+      `/api/v1/media/runware-models?q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}`
+    ),
   listCivitaiResources: () => request<CivitaiResource[]>("/api/v1/civitai-resources"),
   createCivitaiResource: (payload: {
     resource_type: "checkpoint" | "lora" | "vae";
@@ -187,9 +240,26 @@ export const api = {
     base_model?: string;
     default_weight?: number;
     trigger_words?: string;
+    notes?: string;
+    is_favorite?: boolean;
   }) =>
     request<CivitaiResource>("/api/v1/civitai-resources", {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateCivitaiResource: (
+    id: string,
+    payload: {
+      name?: string;
+      base_model?: string;
+      default_weight?: number;
+      trigger_words?: string;
+      notes?: string;
+      is_favorite?: boolean;
+    }
+  ) =>
+    request<CivitaiResource>(`/api/v1/civitai-resources/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
   deleteCivitaiResource: (id: string) =>
@@ -541,7 +611,7 @@ export interface TTSStreamCallbacks {
 export async function streamSwipeTTS(
   payload: {
     swipe_id: string;
-    engine?: "indextts" | "edge";
+    engine?: "audiocpp" | "indextts" | "edge";
     emo_preset?: string;
     force_regenerate?: boolean;
   },

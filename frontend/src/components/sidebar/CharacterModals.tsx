@@ -468,10 +468,19 @@ export function PersonaManagerModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const { personas, createPersona, updatePersona, deletePersona } = useWorkspaceStore();
+  const {
+    personas,
+    sessionTree,
+    createPersona,
+    updatePersona,
+    deletePersona,
+    updateSessionConfig,
+  } = useWorkspaceStore();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [isDefault, setIsDefault] = useState(false);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const activePersonaId = sessionTree?.session.persona_id ?? null;
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
@@ -509,21 +518,50 @@ export function PersonaManagerModal({
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-              {personas.map((p) => (
+              {personas.map((p) => {
+                const isActive = activePersonaId === p.id;
+                return (
                 <div
                   key={p.id}
-                  className="rounded-2xl border border-[#EAE0D6] bg-[#FAF8F5] p-3 text-xs"
+                  className={cn(
+                    "rounded-2xl border p-3 text-xs transition",
+                    isActive
+                      ? "border-[var(--accent)]/55 bg-white shadow-2xs"
+                      : "border-[#EAE0D6] bg-[#FAF8F5]"
+                  )}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-[#1F1A17]">{p.name}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="truncate font-medium text-[#1F1A17]">{p.name}</span>
+                      {isActive && (
+                        <span className="shrink-0 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] text-white">
+                          当前使用
+                        </span>
+                      )}
                       {p.is_default && (
-                        <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
+                        <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
                           默认
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1">
+                      {sessionTree && !isActive && (
+                        <button
+                          type="button"
+                          disabled={switchingId === p.id}
+                          onClick={async () => {
+                            setSwitchingId(p.id);
+                            try {
+                              await updateSessionConfig({ persona_id: p.id });
+                            } finally {
+                              setSwitchingId(null);
+                            }
+                          }}
+                          className="rounded-full border border-[var(--accent)]/40 bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
+                        >
+                          {switchingId === p.id ? "切换中..." : "用于当前"}
+                        </button>
+                      )}
                       {!p.is_default && (
                         <button
                           type="button"
@@ -548,7 +586,8 @@ export function PersonaManagerModal({
                     {p.description || "（无额外人设描述）"}
                   </p>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <form onSubmit={handleAdd} className="mt-4 space-y-2.5 border-t border-[#EFE7DE] pt-4 text-xs">
