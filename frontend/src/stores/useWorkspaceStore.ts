@@ -11,9 +11,11 @@ import type {
   LorebookSummary,
   Persona,
   PromptPreview,
+  ResolvedTheme,
   SessionSummary,
   SessionTreeResponse,
   SystemStatus,
+  ThemeMode,
 } from "@/types";
 
 export type RightDrawerTab = "context" | "lorebook" | "studio" | "voice" | "model";
@@ -30,6 +32,8 @@ interface StreamingState {
 interface WorkspaceState {
   // Visual & Privacy preferences
   accent: AccentTheme;
+  themeMode: ThemeMode;
+  resolvedTheme: ResolvedTheme;
   privacyBlur: boolean;
   leftOpen: boolean;
   rightOpen: boolean;
@@ -56,6 +60,8 @@ interface WorkspaceState {
 
   // Actions
   setAccent: (accent: AccentTheme) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  toggleTheme: () => void;
   togglePrivacyBlur: (force?: boolean) => void;
   setLeftOpen: (open: boolean) => void;
   setRightOpen: (open: boolean, tab?: RightDrawerTab) => void;
@@ -140,6 +146,55 @@ function applyAccentToDom(accent: AccentTheme) {
   }
 }
 
+// Keep in sync with the pre-paint script in index.html
+const THEME_STORAGE_KEY = "doai_theme";
+const THEME_BROWSER_COLORS: Record<ResolvedTheme, string> = {
+  light: "#FAF8F5",
+  dark: "#141110",
+};
+const darkSchemeQuery =
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+let themeSwitchTimer: number | undefined;
+
+function readInitialThemeMode(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark" || saved === "system") return saved;
+  } catch {
+    // ignore
+  }
+  return "system";
+}
+
+function resolveTheme(mode: ThemeMode): ResolvedTheme {
+  if (mode === "system") return darkSchemeQuery?.matches ? "dark" : "light";
+  return mode;
+}
+
+function applyThemeToDom(theme: ResolvedTheme, animate: boolean) {
+  const root = document.documentElement;
+  if (animate) {
+    // Cross-fade colors only while switching, so regular hovers stay instant
+    root.classList.add("theme-switching");
+    window.clearTimeout(themeSwitchTimer);
+    themeSwitchTimer = window.setTimeout(() => root.classList.remove("theme-switching"), 320);
+  }
+  root.dataset.theme = theme;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", THEME_BROWSER_COLORS[theme]);
+}
+
+function persistThemeMode(mode: ThemeMode) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, mode);
+  } catch {
+    // ignore
+  }
+}
+
 function applyPrivacyToDom(enabled: boolean) {
   document.documentElement.dataset.privacyBlur = enabled ? "true" : "false";
   document.title = enabled ? PRIVACY_TITLE : DEFAULT_TITLE;
@@ -161,12 +216,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
   });
 
   const initialAccent = readInitialAccent();
+  const initialThemeMode = readInitialThemeMode();
+  const initialResolvedTheme = resolveTheme(initialThemeMode);
   if (typeof document !== "undefined") {
     applyAccentToDom(initialAccent);
+    applyThemeToDom(initialResolvedTheme, false);
   }
+
+  // Follow the OS appearance live while the user is on "system"
+  darkSchemeQuery?.addEventListener("change", () => {
+    if (get().themeMode !== "system") return;
+    const next = resolveTheme("system");
+    applyThemeToDom(next, true);
+    set({ resolvedTheme: next });
+  });
 
   return {
     accent: initialAccent,
+    themeMode: initialThemeMode,
+    resolvedTheme: initialResolvedTheme,
     privacyBlur: false,
     leftOpen: typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
     rightOpen: false,
@@ -199,6 +267,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
     setAccent: (accent) => {
       applyAccentToDom(accent);
       set({ accent });
+    },
+
+    setThemeMode: (mode) => {
+      const resolved = resolveTheme(mode);
+      persistThemeMode(mode);
+      applyThemeToDom(resolved, resolved !== get().resolvedTheme);
+      set({ themeMode: mode, resolvedTheme: resolved });
+    },
+
+    toggleTheme: () => {
+      get().setThemeMode(get().resolvedTheme === "dark" ? "light" : "dark");
     },
 
     togglePrivacyBlur: (force) => {

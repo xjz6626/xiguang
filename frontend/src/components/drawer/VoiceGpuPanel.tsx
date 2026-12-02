@@ -129,11 +129,11 @@ export function VoiceGpuPanel() {
       {/* Multi-Engine Router Switch */}
       <div className="warm-card rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
-            <Volume2 className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+            <Volume2 className="h-3.5 w-3.5 text-accent" />
             三引擎语音路由（均强制直连）
           </span>
-          <span className="text-[10px] text-[#8E817A]">仅朗读纯台词</span>
+          <span className="text-[10px] text-ink-faint">仅朗读纯台词</span>
         </div>
 
         <div className="grid grid-cols-1 gap-2">
@@ -144,16 +144,16 @@ export function VoiceGpuPanel() {
             className={cn(
               "rounded-2xl border p-3 text-left transition flex items-center justify-between gap-2",
               activeEngine === "audiocpp"
-                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+                ? "border-accent bg-accent-soft"
+                : "border-line bg-field hover:bg-card"
             )}
           >
             <div>
-              <div className="font-medium text-[#1F1A17] inline-flex items-center gap-1.5">
-                <Zap className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <div className="font-medium text-ink inline-flex items-center gap-1.5">
+                <Zap className="h-3.5 w-3.5 text-accent" />
                 audio.cpp（本机 Vulkan 推荐）
               </div>
-              <div className="mt-0.5 text-[10.5px] text-[#786B65]">
+              <div className="mt-0.5 text-[10.5px] text-ink-subtle">
                 RX 9070 XT 本地推理 · 支持 IndexTTS-2.5 / Qwen3-TTS-1.7B
               </div>
             </div>
@@ -161,8 +161,8 @@ export function VoiceGpuPanel() {
               className={cn(
                 "shrink-0 rounded-full px-2 py-0.5 text-[10px]",
                 audioCppInfo?.reachable
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  : "bg-[#EFE8E0] text-[#8E817A]"
+                  ? "bg-success-soft text-success border border-success-line"
+                  : "bg-tint text-ink-faint"
               )}
             >
               {audioCppInfo?.reachable ? "8080 在线" : "未检测到"}
@@ -177,12 +177,12 @@ export function VoiceGpuPanel() {
               className={cn(
                 "rounded-2xl border p-3 text-left transition",
                 activeEngine === "indextts"
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                  : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+                  ? "border-accent bg-accent-soft"
+                  : "border-line bg-field hover:bg-card"
               )}
             >
-              <div className="font-medium text-[#1F1A17]">IndexTTS-2.5</div>
-              <div className="mt-0.5 text-[10.5px] text-[#786B65]">
+              <div className="font-medium text-ink">IndexTTS-2.5</div>
+              <div className="mt-0.5 text-[10.5px] text-ink-subtle">
                 独立 Python 子进程
               </div>
             </button>
@@ -194,19 +194,19 @@ export function VoiceGpuPanel() {
               className={cn(
                 "rounded-2xl border p-3 text-left transition",
                 activeEngine === "edge"
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                  : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+                  ? "border-accent bg-accent-soft"
+                  : "border-line bg-field hover:bg-card"
               )}
             >
-              <div className="font-medium text-[#1F1A17]">Edge-TTS</div>
-              <div className="mt-0.5 text-[10.5px] text-[#786B65]">
+              <div className="font-medium text-ink">Edge-TTS</div>
+              <div className="mt-0.5 text-[10.5px] text-ink-subtle">
                 微软直连零显存
               </div>
             </button>
           </div>
         </div>
 
-        <p className="m-0 text-[11px] leading-relaxed text-[#8E817A]">
+        <p className="m-0 text-[11px] leading-relaxed text-ink-faint">
           启用本地引擎时，若服务未启动或推理异常，系统会自动无缝降级至直连 Edge-TTS，不中断对话氛围。
         </p>
       </div>
@@ -215,15 +215,15 @@ export function VoiceGpuPanel() {
       {activeEngine === "audiocpp" && (
         <div className="warm-card rounded-2xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
-              <Zap className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              <Zap className="h-3.5 w-3.5 text-accent" />
               audio.cpp 本地引擎（127.0.0.1:8080）
             </span>
             <button
               type="button"
               onClick={refreshAudioCppInfo}
               disabled={audioCppLoading}
-              className="inline-flex items-center gap-1 rounded-full border border-[#E5DBD0] bg-[#FAF8F5] px-2 py-0.5 text-[10.5px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)] disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-field px-2 py-0.5 text-[10.5px] text-ink-muted hover:border-accent/40 hover:text-accent disabled:opacity-50"
             >
               <RefreshCw className={cn("h-3 w-3", audioCppLoading && "animate-spin")} />
               刷新
@@ -231,16 +231,16 @@ export function VoiceGpuPanel() {
           </div>
 
           {audioCppInfo && !audioCppInfo.reachable && (
-            <div className="rounded-xl border border-[#F0C8D0] bg-[#FDF2F4] px-2.5 py-2 text-[11px] text-[#A3364B]">
+            <div className="rounded-xl border border-danger-line bg-danger-soft px-2.5 py-2 text-[11px] text-danger">
               未连接到本地 audio.cpp 服务（{audioCppInfo.base_url}）。请双击启动{" "}
-              <code className="rounded bg-white/70 px-1">audio-cpp\启动语音服务.bat</code> 或{" "}
-              <code className="rounded bg-white/70 px-1">启动本地工作台.bat</code>。
+              <code className="rounded bg-card/70 px-1">audio-cpp\启动语音服务.bat</code> 或{" "}
+              <code className="rounded bg-card/70 px-1">启动本地工作台.bat</code>。
             </div>
           )}
 
           {/* Model Toggle */}
           <div className="space-y-1.5">
-            <label className="block text-[11px] text-[#786B65]">推理模型（切换即生效）</label>
+            <label className="block text-[11px] text-ink-subtle">推理模型（切换即生效）</label>
             <div className="grid grid-cols-2 gap-2">
               {(audioCppInfo?.models?.length
                 ? audioCppInfo.models
@@ -259,19 +259,19 @@ export function VoiceGpuPanel() {
                     className={cn(
                       "rounded-xl border px-2.5 py-2 text-left transition",
                       isSelected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[#E6DCD2] bg-[#FAF8F5] hover:bg-white"
+                        ? "border-accent bg-accent-soft"
+                        : "border-line bg-field hover:bg-card"
                     )}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-medium text-[#1F1A17] truncate">{m.id}</span>
+                      <span className="font-medium text-ink truncate">{m.id}</span>
                       {m.loaded && (
-                        <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9.5px] text-emerald-700 border border-emerald-200">
+                        <span className="shrink-0 rounded-full bg-success-soft px-1.5 py-0.5 text-[9.5px] text-success border border-success-line">
                           已加载
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-[#786B65]">
+                    <div className="mt-0.5 text-[10px] text-ink-subtle">
                       {m.id.includes("index") ? "高拟真情感克隆" : "轻量高速语音克隆"}
                     </div>
                   </button>
@@ -280,9 +280,9 @@ export function VoiceGpuPanel() {
             </div>
           </div>
 
-          <p className="m-0 text-[10.5px] leading-relaxed text-[#8E817A]">
+          <p className="m-0 text-[10.5px] leading-relaxed text-ink-faint">
             音色直接跟随下方当前角色绑定的「音色档案与参考音频」（支持 WAV / MP3 / FLAC，会自动转码同步给本地 audio.cpp）；未上传参考音时回退至默认{" "}
-            <code className="rounded bg-[#F3ECE4] px-1 text-[#5F524C]">sample</code>。
+            <code className="rounded bg-tint px-1 text-ink-muted">sample</code>。
           </p>
         </div>
       )}
@@ -291,16 +291,16 @@ export function VoiceGpuPanel() {
       {activeEngine === "indextts" && (
         <div className="warm-card rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#1F1A17]">
-            <Cpu className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+            <Cpu className="h-3.5 w-3.5 text-accent" />
             本地显存调度（6GB 护航）
           </span>
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-[10.5px]",
               systemStatus?.indextts_loaded
-                ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                : "bg-[#EFE8E0] text-[#786B65]"
+                ? "bg-accent-soft font-medium text-accent"
+                : "bg-tint text-ink-subtle"
             )}
           >
             {systemStatus?.indextts_loaded ? "子进程已驻留" : "未加载 · 0 占位"}
@@ -308,7 +308,7 @@ export function VoiceGpuPanel() {
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-[#6B5E57]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span className="truncate">{systemStatus?.gpu_name ?? "NVIDIA GPU (未检测到 nvidia-smi)"}</span>
             <span className="tabular-nums font-medium">
               {typeof vramUsed === "number"
@@ -316,24 +316,22 @@ export function VoiceGpuPanel() {
                 : "—"}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#ECE3D9]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-accent-soft">
             <div
-              className="h-full rounded-full transition-all duration-500"
+              className="accent-gradient-x h-full rounded-full transition-all duration-500"
               style={{
                 width: `${vramPct}%`,
-                background:
-                  "linear-gradient(90deg, var(--accent) 0%, var(--accent-grad-end) 100%)",
               }}
             />
           </div>
         </div>
 
-        <p className="m-0 text-[10.5px] leading-relaxed text-[#8E817A]">
+        <p className="m-0 text-[10.5px] leading-relaxed text-ink-faint">
           已针对 6GB 显存固化：离线无探测、BF16、禁用 QwenEmotion（省 1.2GB）、25–35 字硬切短句防 BigVGAN OOM，并按句 SSE 流式推送（首句 3–4 秒出声）。
         </p>
 
         {gpuError && (
-          <div className="rounded-xl border border-[#F0C8D0] bg-[#FDF2F4] px-2.5 py-1.5 text-[11px] text-[#A3364B]">
+          <div className="rounded-xl border border-danger-line bg-danger-soft px-2.5 py-1.5 text-[11px] text-danger">
             {gpuError}
           </div>
         )}
@@ -343,7 +341,7 @@ export function VoiceGpuPanel() {
             type="button"
             onClick={handleWarmupGpu}
             disabled={warmingUp || unloading}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] py-2 font-medium text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent py-2 font-medium text-on-accent transition hover:bg-accent-hover disabled:opacity-50"
           >
             <Flame className="h-3.5 w-3.5" />
             {warmingUp
@@ -357,7 +355,7 @@ export function VoiceGpuPanel() {
             type="button"
             onClick={handleUnloadGpu}
             disabled={unloading || warmingUp}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] py-2 font-medium text-[#5F524C] transition hover:border-[var(--accent)]/45 hover:text-[var(--accent)] disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-field py-2 font-medium text-ink-muted transition hover:border-accent/45 hover:text-accent disabled:opacity-50"
           >
             <Power className="h-3.5 w-3.5" />
             {unloading ? "释放中..." : "100% 释放显存"}
@@ -369,11 +367,11 @@ export function VoiceGpuPanel() {
       {/* Character Default Voice Binding & Voice Profiles */}
       <div className="warm-card rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="font-medium text-[#1F1A17]">音色档案与参考音频 (.wav)</span>
+          <span className="font-medium text-ink">音色档案与参考音频 (.wav)</span>
           <button
             type="button"
             onClick={() => setShowAdd((v) => !v)}
-            className="inline-flex items-center gap-1 text-[11px] text-[var(--accent)] hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline"
           >
             <Plus className="h-3 w-3" />
             新建音色
@@ -381,8 +379,8 @@ export function VoiceGpuPanel() {
         </div>
 
         {character && voiceProfiles.length > 0 && (
-          <div className="rounded-xl bg-[#FAF6F1] p-2.5">
-            <label className="mb-1 block text-[11px] text-[#786B65]">
+          <div className="rounded-xl bg-sunken p-2.5">
+            <label className="mb-1 block text-[11px] text-ink-subtle">
               当前角色「{character.name}」默认绑定音色
             </label>
             <select
@@ -392,7 +390,7 @@ export function VoiceGpuPanel() {
                   default_voice_profile_id: e.target.value || null,
                 })
               }
-              className="w-full rounded-lg border border-[#E5DBD0] bg-white px-2.5 py-1.5 text-xs text-[#1F1A17]"
+              className="w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-ink"
             >
               <option value="">跟随系统默认音色</option>
               {voiceProfiles.map((vp) => (
@@ -405,18 +403,18 @@ export function VoiceGpuPanel() {
         )}
 
         {showAdd && (
-          <form onSubmit={handleCreateProfile} className="space-y-2 rounded-xl bg-[#FAF6F1] p-3">
+          <form onSubmit={handleCreateProfile} className="space-y-2 rounded-xl bg-sunken p-3">
             <input
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="音色名称（如：林清晏微醺声线）"
-              className="w-full rounded-lg border border-[#E5DBD0] bg-white px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs"
             />
             <select
               value={newEdgeVoice}
               onChange={(e) => setNewEdgeVoice(e.target.value)}
-              className="w-full rounded-lg border border-[#E5DBD0] bg-white px-2.5 py-1.5 text-xs"
+              className="w-full rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs"
             >
               {edgeVoices.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -428,13 +426,13 @@ export function VoiceGpuPanel() {
               <button
                 type="button"
                 onClick={() => setShowAdd(false)}
-                className="rounded-full px-3 py-1 text-[11px] text-[#786B65]"
+                className="rounded-full px-3 py-1 text-[11px] text-ink-subtle"
               >
                 取消
               </button>
               <button
                 type="submit"
-                className="rounded-full bg-[var(--accent)] px-3.5 py-1 text-[11px] font-medium text-white"
+                className="rounded-full bg-accent px-3.5 py-1 text-[11px] font-medium text-on-accent"
               >
                 保存
               </button>
@@ -446,15 +444,15 @@ export function VoiceGpuPanel() {
           {voiceProfiles.map((vp) => (
             <div
               key={vp.id}
-              className="rounded-2xl border border-[#EFE7DE] bg-[#FAF8F5] p-3 space-y-2"
+              className="rounded-2xl border border-line-soft bg-field p-3 space-y-2"
             >
               <div className="flex items-center justify-between">
-                <span className="font-medium text-[#1F1A17]">{vp.name}</span>
+                <span className="font-medium text-ink">{vp.name}</span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => fileInputRefs.current[vp.id]?.click()}
-                    className="inline-flex items-center gap-1 rounded-full border border-[#E5DBD0] bg-white px-2.5 py-0.5 text-[10.5px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                    className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[10.5px] text-ink-muted hover:border-accent/40 hover:text-accent"
                   >
                     <Upload className="h-3 w-3" />
                     {vp.indextts_ref_audio_url ? "更换参考音" : "上传参考 .wav"}
@@ -475,7 +473,7 @@ export function VoiceGpuPanel() {
                     <button
                       type="button"
                       onClick={() => deleteVoiceProfile(vp.id)}
-                      className="rounded-full p-1 text-[#A49892] hover:bg-[#FCECEE] hover:text-[#B04558]"
+                      className="rounded-full p-1 text-ink-quiet hover:bg-danger-soft hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -486,7 +484,7 @@ export function VoiceGpuPanel() {
               <select
                 value={vp.edge_voice_id}
                 onChange={(e) => updateVoiceProfile(vp.id, { edge_voice_id: e.target.value })}
-                className="w-full rounded-lg border border-[#E6DCD2] bg-white px-2.5 py-1 text-[11px] text-[#5F524C]"
+                className="w-full rounded-lg border border-line bg-card px-2.5 py-1 text-[11px] text-ink-muted"
               >
                 {edgeVoices.map((ev) => (
                   <option key={ev.id} value={ev.id}>
@@ -506,7 +504,7 @@ export function VoiceGpuPanel() {
                       },
                     })
                   }
-                  className="rounded-lg border border-[#E6DCD2] bg-white px-2 py-1 text-[11px] text-[#5F524C]"
+                  className="rounded-lg border border-line bg-card px-2 py-1 text-[11px] text-ink-muted"
                   title="零显存 8 维情绪向量预设"
                 >
                   {emotionPresets.map((ep) => (
@@ -515,7 +513,7 @@ export function VoiceGpuPanel() {
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E6DCD2] bg-white px-2 py-1 text-[10.5px] text-[#6B5E57]">
+                <div className="flex items-center justify-between gap-1.5 rounded-lg border border-line bg-card px-2 py-1 text-[10.5px] text-ink-subtle">
                   <span>强度 {Number(vp.indextts_params?.emo_alpha ?? 0.68).toFixed(2)}</span>
                   <input
                     type="range"
@@ -531,7 +529,7 @@ export function VoiceGpuPanel() {
                         },
                       })
                     }
-                    className="w-16 accent-[var(--accent)]"
+                    className="w-16 accent-accent"
                   />
                 </div>
               </div>

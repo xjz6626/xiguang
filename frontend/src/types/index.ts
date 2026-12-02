@@ -1,4 +1,6 @@
 export type AccentTheme = "rose" | "terracotta";
+export type ThemeMode = "light" | "dark" | "system";
+export type ResolvedTheme = "light" | "dark";
 
 export interface AuthStatus {
   pin_enabled: boolean;

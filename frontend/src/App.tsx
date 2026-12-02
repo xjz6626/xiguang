@@ -151,9 +151,9 @@ export default function App() {
 
   if (!authChecked) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FAF8F5]">
-        <div className="flex items-center gap-2.5 text-sm text-[#8A7D76]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)]" />
+      <div className="flex h-screen items-center justify-center">
+        <div className="flex items-center gap-2.5 text-sm text-ink-faint">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
           <span className="font-serif">正在唤醒栖光工作台...</span>
         </div>
       </div>
@@ -165,7 +165,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#FAF8F5] text-[#1F1A17]">
+    <div className="flex h-screen w-screen overflow-hidden text-ink">
       <LeftSidebar />
 
       <main className="flex min-w-0 flex-1 flex-col">
@@ -185,9 +185,9 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             onClick={() => togglePrivacyBlur(false)}
-            className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full border border-[#E6DCD2] bg-white/95 px-4 py-2 text-xs font-medium text-[#4F433D] shadow-lg backdrop-blur-md transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full border border-line bg-card/95 px-4 py-2 text-xs font-medium text-ink-soft shadow-lg backdrop-blur-md transition hover:border-accent hover:text-accent"
           >
-            <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <Eye className="h-3.5 w-3.5 text-accent" />
             <span>隐私模糊已开启 · 点击或按 Alt+P 恢复</span>
           </motion.button>
         )}

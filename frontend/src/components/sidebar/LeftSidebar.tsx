@@ -192,20 +192,16 @@ export function LeftSidebar() {
   };
 
   const sidebarBody = (
-    <div className="flex h-full flex-col border-r border-[#EBE2D8] bg-[#F4EFEA]">
+    <div className="flex h-full flex-col border-r border-line bg-surface">
       {/* Brand / Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#EAE0D6] px-4">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
         <div className="flex items-center gap-2">
           <span
-            className="flex h-7 w-7 items-center justify-center rounded-xl text-white shadow-xs"
-            style={{
-              background:
-                "linear-gradient(135deg, var(--accent) 0%, var(--accent-grad-end) 100%)",
-            }}
+            className="accent-gradient flex h-7 w-7 items-center justify-center rounded-xl text-on-accent shadow-xs"
           >
             <Sparkles className="h-3.5 w-3.5" />
           </span>
-          <span className="font-serif text-[15px] font-medium tracking-wide text-[#1F1A17]">
+          <span className="font-serif text-[15px] font-medium tracking-wide text-ink">
             栖光工坊
           </span>
         </div>
@@ -215,14 +211,14 @@ export function LeftSidebar() {
             type="button"
             onClick={() => setShowPersonaModal(true)}
             title="管理我的扮演人设 ({{user}})"
-            className="rounded-lg p-1.5 text-[#786B65] transition hover:bg-white/80 hover:text-[var(--accent)]"
+            className="rounded-lg p-1.5 text-ink-subtle transition hover:bg-card/80 hover:text-accent"
           >
             <User className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => setLeftOpen(false)}
-            className="rounded-lg p-1.5 text-[#8A7D76] hover:bg-black/5 hover:text-[#1F1A17] lg:hidden"
+            className="rounded-lg p-1.5 text-ink-faint hover:bg-tint hover:text-ink lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>
@@ -233,14 +229,14 @@ export function LeftSidebar() {
         {/* Character Wall */}
         <section>
           <div className="mb-2.5 flex items-center justify-between px-1">
-            <span className="text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase">
+            <span className="text-[11px] font-medium tracking-wider text-ink-faint uppercase">
               角色墙
             </span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setShowImportModal(true)}
-                className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-medium text-white transition hover:bg-[var(--accent-hover)]"
+                className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-on-accent transition hover:bg-accent-hover"
                 title="导入酒馆 V2 / V3 .png 或 .json 角色卡"
               >
                 <Upload className="h-3 w-3" />
@@ -249,7 +245,7 @@ export function LeftSidebar() {
               <button
                 type="button"
                 onClick={() => setShowNewCharModal(true)}
-                className="inline-flex items-center gap-1 rounded-full bg-white/85 px-2 py-0.5 text-[11px] font-medium text-[#5E514B] border border-[#E6DCD2] transition hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+                className="inline-flex items-center gap-1 rounded-full bg-card/85 px-2 py-0.5 text-[11px] font-medium text-ink-muted border border-line transition hover:border-accent/40 hover:text-accent"
                 title="手动新建角色"
               >
                 <UserPlus className="h-3 w-3" />
@@ -258,7 +254,7 @@ export function LeftSidebar() {
           </div>
 
           <div className="relative mb-2.5">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#9C8F88]" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-ink-quiet" />
             <input
               type="search"
               aria-label="搜索角色名称或标签"
@@ -266,12 +262,12 @@ export function LeftSidebar() {
               ref={searchRef}
               onChange={(event) => setCharacterSearch(event.target.value)}
               placeholder="搜索角色名称或标签..."
-              className="w-full rounded-xl border border-[#E5DBD0] bg-white/80 py-1.5 pl-8 pr-3 text-xs text-[#1F1A17] placeholder:text-[#A49892] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 transition-shadow duration-150"
+              className="w-full rounded-xl border border-line bg-card/80 py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-quiet focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-shadow duration-150"
             />
           </div>
           <div className="mb-2 flex flex-wrap gap-1">
             {characterFilters.map((filter) => (
-              <button key={filter} type="button" onClick={() => setCharacterFilter(filter)} className={cn("rounded-full px-2 py-0.5 text-[10px] transition", characterFilter === filter ? "bg-[var(--accent)] text-white" : "bg-white/70 text-[#786B65] hover:bg-white")}>{filter}</button>
+              <button key={filter} type="button" onClick={() => setCharacterFilter(filter)} className={cn("rounded-full px-2 py-0.5 text-[10px] transition", characterFilter === filter ? "bg-accent text-on-accent" : "bg-card/70 text-ink-subtle hover:bg-card")}>{filter}</button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
@@ -292,11 +288,11 @@ export function LeftSidebar() {
                   className={cn(
                     "group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border p-2.5 text-left transition",
                     isSelected
-                      ? "border-[var(--accent)]/55 bg-white shadow-sm ring-1 ring-[var(--accent-ring)]"
-                      : "border-[#E9E0D6] bg-white/75 hover:border-[#D9CCC0] hover:bg-white"
+                      ? "border-accent/55 bg-card shadow-sm ring-1 ring-accent-ring"
+                      : "border-line bg-card/75 hover:border-line-strong hover:bg-card"
                   )}
                 >
-                  <div className="relative mb-2 flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-[#EFE7DF]">
+                  <div className="relative mb-2 flex h-24 w-full items-center justify-center overflow-hidden rounded-xl bg-tint">
                     {char.avatar_url ? (
                       <img
                         src={char.avatar_url}
@@ -305,18 +301,18 @@ export function LeftSidebar() {
                       />
                     ) : (
                       <div
-                        className="privacy-media flex h-full w-full items-center justify-center font-serif text-2xl font-medium text-white/95"
-                        style={{
-                          background: isSelected
-                            ? "linear-gradient(145deg, var(--accent) 0%, var(--accent-grad-end) 100%)"
-                            : "linear-gradient(145deg, #B89D91 0%, #D9C5B8 100%)",
-                        }}
+                        className={cn(
+                          "privacy-media flex h-full w-full items-center justify-center font-serif text-2xl font-medium transition duration-300 group-hover:scale-105",
+                          isSelected
+                            ? "accent-gradient text-on-accent"
+                            : "bg-gradient-to-br from-ink-quiet to-ink-ghost text-white/95"
+                        )}
                       >
                         {char.name.slice(0, 1)}
                       </div>
                     )}
                     {char.is_pinned && (
-                      <span className="absolute left-1.5 top-1.5 rounded-full bg-white/85 p-1 text-[var(--accent)] backdrop-blur-xs">
+                      <span className="absolute left-1.5 top-1.5 rounded-full bg-card/85 p-1 text-accent backdrop-blur-xs">
                         <Pin className="h-2.5 w-2.5" />
                       </span>
                     )}
@@ -327,15 +323,15 @@ export function LeftSidebar() {
                         setEditingCharacter(char);
                       }}
                       title="编辑 / 无损导出角色卡"
-                      className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-1 text-[#5F524C] opacity-0 shadow-xs backdrop-blur-xs transition group-hover:opacity-100 hover:text-[var(--accent)]"
+                      className="absolute right-1.5 top-1.5 rounded-full bg-card/90 p-1 text-ink-muted opacity-0 shadow-xs backdrop-blur-xs transition group-hover:opacity-100 hover:text-accent"
                     >
                       <Pencil className="h-2.5 w-2.5" />
                     </button>
                   </div>
-                  <span className="privacy-prose truncate text-xs font-medium text-[#1F1A17]">
+                  <span className="privacy-prose truncate text-xs font-medium text-ink">
                     {char.name}
                   </span>
-                  <span className="mt-0.5 truncate text-[10px] text-[#9A8E88]">
+                  <span className="mt-0.5 truncate text-[10px] text-ink-quiet">
                     {char.tags[0] ?? `${char.session_count} 篇故事`}
                   </span>
                 </div>
@@ -343,7 +339,7 @@ export function LeftSidebar() {
             })}
           </div>
           {filteredCharacters.length === 0 && (
-            <p className="py-3 text-center text-[11px] text-[#8A7D76]">没有找到匹配的角色</p>
+            <p className="py-3 text-center text-[11px] text-ink-faint">没有找到匹配的角色</p>
           )}
         </section>
 
@@ -351,13 +347,13 @@ export function LeftSidebar() {
         {activeCharId && (
           <section>
             <div className="mb-2 flex items-center justify-between px-1">
-              <button type="button" aria-expanded={storiesOpen} onClick={() => setStoriesOpen((open) => !open)} className="text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase">
+              <button type="button" aria-expanded={storiesOpen} onClick={() => setStoriesOpen((open) => !open)} className="text-[11px] font-medium tracking-wider text-ink-faint uppercase">
                 故事篇章
               </button>
               <button
                 type="button"
                 onClick={() => createNewSession(activeCharId)}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-[#6B5E57] transition hover:bg-white/80 hover:text-[var(--accent)]"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-ink-subtle transition hover:bg-card/80 hover:text-accent"
                 title="开启新篇章"
               >
                 <MessageSquarePlus className="h-3 w-3" />
@@ -373,8 +369,8 @@ export function LeftSidebar() {
                     className={cn(
                       "group flex w-full items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs transition",
                       active
-                        ? "bg-white font-medium text-[var(--accent)] shadow-2xs border border-[#EAE0D7]"
-                        : "text-[#5C504A] hover:bg-white/60"
+                        ? "bg-pill font-medium text-accent shadow-2xs border border-line"
+                        : "text-ink-muted hover:bg-card/60"
                     )}
                   >
                     <button
@@ -397,7 +393,7 @@ export function LeftSidebar() {
                         }
                       }}
                       title="删除此篇章"
-                      className="shrink-0 rounded-lg p-1 text-[#A49892] opacity-70 transition hover:bg-[#FCECEE] hover:text-[#B04558] group-hover:opacity-100"
+                      className="shrink-0 rounded-lg p-1 text-ink-quiet opacity-70 transition hover:bg-danger-soft hover:text-danger group-hover:opacity-100"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -412,11 +408,11 @@ export function LeftSidebar() {
         {sessionTree && (
           <section>
             <div className="mb-2 flex items-center justify-between px-1">
-              <button type="button" onClick={() => setBranchTreeOpen((open) => !open)} aria-expanded={branchTreeOpen} className="inline-flex items-center gap-1 text-[11px] font-medium tracking-wider text-[#8C7F78] uppercase hover:text-[var(--accent)]">
+              <button type="button" onClick={() => setBranchTreeOpen((open) => !open)} aria-expanded={branchTreeOpen} className="inline-flex items-center gap-1 text-[11px] font-medium tracking-wider text-ink-faint uppercase hover:text-accent">
                 <GitBranch className="h-3 w-3" />
                 剧情分支树 · {branchTreeOpen ? "收起" : "展开"}
               </button>
-              <span className="text-[10px] tabular-nums text-[#9C9089]">
+              <span className="text-[10px] tabular-nums text-ink-quiet">
                 {sessionTree.tree_nodes.length} 节点
               </span>
             </div>
@@ -434,8 +430,8 @@ export function LeftSidebar() {
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition",
                         isCurrent
-                          ? "border-[var(--accent)]/50 bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                          : "border-[#E6DCD2] bg-white/80 text-[#6B5E57] hover:border-[var(--accent)]/30"
+                          ? "border-accent/50 bg-accent-soft font-medium text-accent"
+                          : "border-line bg-card/80 text-ink-subtle hover:border-accent/30"
                       )}
                     >
                       <GitBranch className="h-2.5 w-2.5" />
@@ -446,7 +442,7 @@ export function LeftSidebar() {
               </div>
             )}
 
-            {branchTreeOpen && <div className="max-h-[40vh] space-y-1 overflow-y-auto rounded-2xl border border-[#EAE0D6] bg-white/70 p-2">
+            {branchTreeOpen && <div className="max-h-[40vh] space-y-1 overflow-y-auto rounded-2xl border border-line bg-card/70 p-2">
               {treeItems.map(({ node, indent, isForkPoint }) => (
                 <button
                   key={node.id}
@@ -456,31 +452,31 @@ export function LeftSidebar() {
                   className={cn(
                     "group flex w-full items-center gap-2 rounded-xl py-1.5 pr-2 text-left text-[11.5px] transition",
                     node.is_on_active_path
-                      ? "bg-[var(--accent-soft)]/70 text-[#1F1A17]"
-                      : "text-[#8A7D76] hover:bg-[#F5EFEA]"
+                      ? "bg-accent-soft/70 text-ink"
+                      : "text-ink-faint hover:bg-tint"
                   )}
                 >
                   <span
                     className={cn(
                       "h-2 w-2 shrink-0 rounded-full",
                       node.id === sessionTree.session.active_leaf_message_id
-                        ? "bg-[var(--accent)] ring-3 ring-[var(--accent-ring)]"
+                        ? "bg-accent ring-3 ring-accent-ring"
                         : node.is_on_active_path
-                          ? "bg-[var(--accent)]/65"
-                          : "bg-[#CFC3BA]"
+                          ? "bg-accent/65"
+                          : "bg-line-strong"
                     )}
                   />
-                  <span className="shrink-0 text-[10px] font-medium text-[#9A8E88]">
+                  <span className="shrink-0 text-[10px] font-medium text-ink-quiet">
                     {node.role === "assistant" ? "AI" : "我"}
                   </span>
                   <span className="privacy-prose flex-1 truncate">{node.preview}</span>
                   {node.swipe_count > 1 && (
-                    <span className="shrink-0 rounded-full bg-[#EFE7DF] px-1.5 py-0.2 text-[9.5px] text-[#786B65]">
+                    <span className="shrink-0 rounded-full bg-tint px-1.5 py-0.2 text-[9.5px] text-ink-subtle">
                       ×{node.swipe_count}
                     </span>
                   )}
                   {isForkPoint && (
-                    <GitBranch className="h-3 w-3 shrink-0 text-[var(--accent)]/75" />
+                    <GitBranch className="h-3 w-3 shrink-0 text-accent/75" />
                   )}
                 </button>
               ))}
@@ -515,7 +511,7 @@ export function LeftSidebar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setLeftOpen(false)}
-              className="absolute inset-0 bg-[#1F1A17]/25 backdrop-blur-[2px]"
+              className="absolute inset-0 bg-scrim backdrop-blur-[2px]"
             />
             <motion.aside
               initial={{ x: -290 }}
@@ -540,7 +536,7 @@ export function LeftSidebar() {
       {/* Quick Create Character Modal */}
       <AnimatePresence>
         {showNewCharModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/30 p-4 backdrop-blur-[2px]">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]">
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -548,60 +544,60 @@ export function LeftSidebar() {
               className="warm-card w-full max-w-md rounded-[24px] p-6"
             >
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-serif text-base font-medium text-[#1F1A17]">
+                <h2 className="font-serif text-base font-medium text-ink">
                   创建新角色
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowNewCharModal(false)}
-                  className="rounded-full p-1 text-[#8A7D76] hover:bg-[#F4EFEA]"
+                  className="rounded-full p-1 text-ink-faint hover:bg-tint"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
               <form onSubmit={handleCreateCharacter} className="space-y-3.5">
                 <div>
-                  <label className="mb-1 block text-xs text-[#6B5E57]">角色名称</label>
+                  <label className="mb-1 block text-xs text-ink-subtle">角色名称</label>
                   <input
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="例如：林清晏"
-                    className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-[#6B5E57]">核心设定（将锁定在静态缓存区）</label>
+                  <label className="mb-1 block text-xs text-ink-subtle">核心设定（将锁定在静态缓存区）</label>
                   <textarea
                     rows={3}
                     value={newDesc}
                     onChange={(e) => setNewDesc(e.target.value)}
                     placeholder="外貌、身份、性格与互动方式..."
-                    className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-[#6B5E57]">开场白（支持 *动作* 与 “台词”）</label>
+                  <label className="mb-1 block text-xs text-ink-subtle">开场白（支持 *动作* 与 “台词”）</label>
                   <textarea
                     rows={3}
                     value={newFirstMes}
                     onChange={(e) => setNewFirstMes(e.target.value)}
                     placeholder="*她轻轻推开露台玻璃门...* “今晚风很柔呢，{{user}}。”"
-                    className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowNewCharModal(false)}
-                    className="rounded-full px-4 py-2 text-xs text-[#786B65] hover:bg-[#F4EFEA]"
+                    className="rounded-full px-4 py-2 text-xs text-ink-subtle hover:bg-tint"
                   >
                     取消
                   </button>
                   <button
                     type="submit"
                     disabled={creating}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-5 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-xs font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {creating ? "创建中..." : "创建并开篇"}

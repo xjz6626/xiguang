@@ -58,7 +58,7 @@ export function CardImportModal({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/30 p-4 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]">
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -67,8 +67,8 @@ export function CardImportModal({
           >
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Upload className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="font-serif text-base font-medium text-[#1F1A17]">
+                <Upload className="h-4 w-4 text-accent" />
+                <h2 className="font-serif text-base font-medium text-ink">
                   导入酒馆 V2 / V3 角色卡
                 </h2>
               </div>
@@ -79,7 +79,7 @@ export function CardImportModal({
                   setError(null);
                   onClose();
                 }}
-                className="rounded-full p-1 text-[#8A7D76] hover:bg-[#F4EFEA]"
+                className="rounded-full p-1 text-ink-faint hover:bg-tint"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -96,8 +96,8 @@ export function CardImportModal({
               className={cn(
                 "cursor-pointer rounded-2xl border-2 border-dashed p-7 text-center transition",
                 dragging
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)]/60"
-                  : "border-[#E3D8CC] bg-[#FAF7F2] hover:border-[var(--accent)]/50 hover:bg-white"
+                  ? "border-accent bg-accent-soft/60"
+                  : "border-line-strong bg-sunken hover:border-accent/50 hover:bg-card"
               )}
             >
               <input
@@ -108,40 +108,36 @@ export function CardImportModal({
                 onChange={(e) => handleFile(e.target.files?.[0])}
               />
               <div
-                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-xs"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--accent) 0%, var(--accent-grad-end) 100%)",
-                }}
+                className="accent-gradient mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl text-on-accent shadow-xs"
               >
                 <Sparkles className="h-5 w-5" />
               </div>
-              <p className="text-sm font-medium text-[#1F1A17]">
+              <p className="text-sm font-medium text-ink">
                 {busy ? "正在无损解码 ccv3 / chara 区块..." : "拖拽或点击选择 .png / .json 角色卡"}
               </p>
-              <p className="mt-1 text-xs text-[#8E817A]">
+              <p className="mt-1 text-xs text-ink-faint">
                 自动提取立绘、多开场白（转为 Swipes）、内嵌世界书与全部 V3 扩展字段
               </p>
             </div>
 
             {error && (
-              <div className="mt-3.5 rounded-2xl border border-[#F0C8D0] bg-[#FDF2F4] px-3.5 py-2.5 text-xs text-[#A3364B]">
+              <div className="mt-3.5 rounded-2xl border border-danger-line bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
                 {error}
               </div>
             )}
 
             {result && (
-              <div className="mt-4 space-y-2.5 rounded-2xl border border-[#DCE8DC] bg-[#F5FAF5] p-3.5 text-xs text-[#345C42]">
+              <div className="mt-4 space-y-2.5 rounded-2xl border border-success-line bg-success-soft p-3.5 text-xs text-success">
                 <div className="flex items-center justify-between font-medium">
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="h-4 w-4" />
                     导入成功：{result.character.name}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] uppercase">
+                  <span className="rounded-full bg-card px-2 py-0.5 text-[10px] uppercase">
                     {result.character.spec_version}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2 text-[11px] text-[#4E6E58]">
+                <div className="flex flex-wrap gap-2 text-[11px] text-success">
                   <span>开场白总数：{1 + result.alternate_greetings_count} 条</span>
                   {result.imported_lorebook && (
                     <span className="inline-flex items-center gap-1">
@@ -151,7 +147,7 @@ export function CardImportModal({
                   )}
                 </div>
                 {result.warnings.length > 0 && (
-                  <div className="rounded-xl bg-[#FDF6EE] px-2.5 py-1.5 text-[11px] text-[#9A5326]">
+                  <div className="rounded-xl bg-warning-soft px-2.5 py-1.5 text-[11px] text-warning">
                     {result.warnings.map((w, i) => (
                       <div key={i} className="flex items-start gap-1">
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
@@ -167,7 +163,7 @@ export function CardImportModal({
                       setResult(null);
                       onClose();
                     }}
-                    className="rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                    className="rounded-full bg-accent px-4 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-hover"
                   >
                     进入故事
                   </button>
@@ -244,19 +240,19 @@ export function CharacterEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/30 p-4 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]">
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         className="warm-card flex max-h-[88vh] w-full max-w-xl flex-col rounded-[26px]"
       >
-        <div className="flex items-center justify-between border-b border-[#EFE7DE] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-line-soft px-6 py-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               title="点击更换立绘"
-              className="group relative h-12 w-12 overflow-hidden rounded-2xl border border-[#E6DCD2] bg-[#F2EAE2]"
+              className="group relative h-12 w-12 overflow-hidden rounded-2xl border border-line bg-tint"
             >
               {character.avatar_url ? (
                 <img
@@ -266,11 +262,7 @@ export function CharacterEditorModal({
                 />
               ) : (
                 <div
-                  className="flex h-full w-full items-center justify-center font-serif text-lg text-white"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, var(--accent) 0%, var(--accent-grad-end) 100%)",
-                  }}
+                  className="accent-gradient flex h-full w-full items-center justify-center font-serif text-lg text-on-accent"
                 >
                   {character.name.slice(0, 1)}
                 </div>
@@ -290,10 +282,10 @@ export function CharacterEditorModal({
               }}
             />
             <div>
-              <h2 className="font-serif text-base font-medium text-[#1F1A17]">
+              <h2 className="font-serif text-base font-medium text-ink">
                 编辑角色档案 · {character.name}
               </h2>
-              <p className="text-[11px] text-[#8E817A]">
+              <p className="text-[11px] text-ink-faint">
                 格式 {character.spec_version.toUpperCase()} · {character.alternate_greetings.length + 1} 条开场白
               </p>
             </div>
@@ -303,7 +295,7 @@ export function CharacterEditorModal({
             <a
               href={api.getCharacterExportUrl(character.id, "png")}
               download
-              className="inline-flex items-center gap-1 rounded-full border border-[#E6DCD2] bg-[#FAF8F5] px-2.5 py-1 text-[11px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-field px-2.5 py-1 text-[11px] text-ink-muted hover:border-accent/40 hover:text-accent"
               title="无损导出为含 ccv3 + chara 双区块的酒馆 PNG 卡片"
             >
               <Download className="h-3 w-3" />
@@ -312,7 +304,7 @@ export function CharacterEditorModal({
             <a
               href={api.getCharacterExportUrl(character.id, "json")}
               download
-              className="inline-flex items-center gap-1 rounded-full border border-[#E6DCD2] bg-[#FAF8F5] px-2.5 py-1 text-[11px] text-[#5F524C] hover:border-[var(--accent)]/40 hover:text-[var(--accent)]"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-field px-2.5 py-1 text-[11px] text-ink-muted hover:border-accent/40 hover:text-accent"
               title="无损导出为 V3 JSON"
             >
               <Download className="h-3 w-3" />
@@ -321,7 +313,7 @@ export function CharacterEditorModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full p-1.5 text-[#8A7D76] hover:bg-[#F4EFEA]"
+              className="rounded-full p-1.5 text-ink-faint hover:bg-tint"
             >
               <X className="h-4 w-4" />
             </button>
@@ -331,95 +323,95 @@ export function CharacterEditorModal({
         <form onSubmit={handleSave} className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[#6B5E57]">角色名</label>
+              <label className="mb-1 block text-ink-subtle">角色名</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[#6B5E57]">标签（逗号分隔）</label>
+              <label className="mb-1 block text-ink-subtle">标签（逗号分隔）</label>
               <input
                 value={tagsText}
                 onChange={(e) => setTagsText(e.target.value)}
                 placeholder="暖光私密, 现代都市"
-                className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[#6B5E57]">角色设定（Description · 锁定于 Zone 1）</label>
+            <label className="mb-1 block text-ink-subtle">角色设定（Description · 锁定于 Zone 1）</label>
             <textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 leading-relaxed text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-3 py-2 leading-relaxed text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-[#6B5E57]">性格摘要（Personality）</label>
+              <label className="mb-1 block text-ink-subtle">性格摘要（Personality）</label>
               <textarea
                 rows={2}
                 value={personality}
                 onChange={(e) => setPersonality(e.target.value)}
-                className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-ink focus:border-accent focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-[#6B5E57]">故事场景（Scenario）</label>
+              <label className="mb-1 block text-ink-subtle">故事场景（Scenario）</label>
               <textarea
                 rows={2}
                 value={scenario}
                 onChange={(e) => setScenario(e.target.value)}
-                className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-ink focus:border-accent focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-[#6B5E57]">主开场白（First Message）</label>
+            <label className="mb-1 block text-ink-subtle">主开场白（First Message）</label>
             <textarea
               rows={3}
               value={firstMes}
               onChange={(e) => setFirstMes(e.target.value)}
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 leading-relaxed text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-3 py-2 leading-relaxed text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[#6B5E57]">生图视觉锚点标签（Runware 外貌固定词）</label>
+            <label className="mb-1 block text-ink-subtle">生图视觉锚点标签（Runware 外貌固定词）</label>
             <input
               value={visualTags}
               onChange={(e) => setVisualTags(e.target.value)}
               placeholder="1girl, long dark wavy hair, warm amber eyes, soft indoor lighting..."
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-3 py-2 text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-[#6B5E57]">历史尾部指令（Post-History · 注入 Zone 3）</label>
+            <label className="mb-1 block text-ink-subtle">历史尾部指令（Post-History · 注入 Zone 3）</label>
             <textarea
               rows={2}
               value={postHistory}
               onChange={(e) => setPostHistory(e.target.value)}
-              className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+              className="w-full rounded-xl border border-line bg-field px-3 py-2 text-ink focus:border-accent focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#EFE7DE] pt-3">
+          <div className="flex items-center justify-between border-t border-line-soft pt-3">
             <div className="flex items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[#5F524C]">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-muted">
                 <input
                   type="checkbox"
                   checked={isPinned}
                   onChange={(e) => setIsPinned(e.target.checked)}
-                  className="accent-[var(--accent)]"
+                  className="accent-accent"
                 />
-                <Pin className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <Pin className="h-3.5 w-3.5 text-accent" />
                 角色墙置顶
               </label>
 
@@ -431,7 +423,7 @@ export function CharacterEditorModal({
                     onClose();
                   }
                 }}
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[#B04558] hover:bg-[#FCECEE]"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-danger hover:bg-danger-soft"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 删除角色
@@ -442,14 +434,14 @@ export function CharacterEditorModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full px-4 py-1.5 text-[#786B65] hover:bg-[#F4EFEA]"
+                className="rounded-full px-4 py-1.5 text-ink-subtle hover:bg-tint"
               >
                 取消
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-full bg-[var(--accent)] px-5 py-1.5 font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-50"
+                className="rounded-full bg-accent px-5 py-1.5 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
               >
                 {saving ? "保存中..." : "保存设定"}
               </button>
@@ -494,7 +486,7 @@ export function PersonaManagerModal({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/30 p-4 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-[2px]">
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -503,15 +495,15 @@ export function PersonaManagerModal({
           >
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="font-serif text-base font-medium text-[#1F1A17]">
+                <User className="h-4 w-4 text-accent" />
+                <h2 className="font-serif text-base font-medium text-ink">
                   我的扮演人设（{`{{user}}`}）
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full p-1 text-[#8A7D76] hover:bg-[#F4EFEA]"
+                className="rounded-full p-1 text-ink-faint hover:bg-tint"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -526,20 +518,20 @@ export function PersonaManagerModal({
                   className={cn(
                     "rounded-2xl border p-3 text-xs transition",
                     isActive
-                      ? "border-[var(--accent)]/55 bg-white shadow-2xs"
-                      : "border-[#EAE0D6] bg-[#FAF8F5]"
+                      ? "border-accent/55 bg-card shadow-2xs"
+                      : "border-line bg-field"
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="truncate font-medium text-[#1F1A17]">{p.name}</span>
+                      <span className="truncate font-medium text-ink">{p.name}</span>
                       {isActive && (
-                        <span className="shrink-0 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] text-white">
+                        <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] text-on-accent">
                           当前使用
                         </span>
                       )}
                       {p.is_default && (
-                        <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
+                        <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] text-accent">
                           默认
                         </span>
                       )}
@@ -557,7 +549,7 @@ export function PersonaManagerModal({
                               setSwitchingId(null);
                             }
                           }}
-                          className="rounded-full border border-[var(--accent)]/40 bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
+                          className="rounded-full border border-accent/40 bg-card px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-accent-soft disabled:opacity-50"
                         >
                           {switchingId === p.id ? "切换中..." : "用于当前"}
                         </button>
@@ -566,7 +558,7 @@ export function PersonaManagerModal({
                         <button
                           type="button"
                           onClick={() => updatePersona(p.id, { is_default: true })}
-                          className="rounded-full px-2 py-0.5 text-[11px] text-[#786B65] hover:bg-white hover:text-[var(--accent)]"
+                          className="rounded-full px-2 py-0.5 text-[11px] text-ink-subtle hover:bg-card hover:text-accent"
                         >
                           设为默认
                         </button>
@@ -575,14 +567,14 @@ export function PersonaManagerModal({
                         <button
                           type="button"
                           onClick={() => deletePersona(p.id)}
-                          className="rounded-full p-1 text-[#9A8E88] hover:bg-[#FCECEE] hover:text-[#B04558]"
+                          className="rounded-full p-1 text-ink-quiet hover:bg-danger-soft hover:text-danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
-                  <p className="mt-1.5 m-0 leading-relaxed text-[#786B65]">
+                  <p className="mt-1.5 m-0 leading-relaxed text-ink-subtle">
                     {p.description || "（无额外人设描述）"}
                   </p>
                 </div>
@@ -590,35 +582,35 @@ export function PersonaManagerModal({
               })}
             </div>
 
-            <form onSubmit={handleAdd} className="mt-4 space-y-2.5 border-t border-[#EFE7DE] pt-4 text-xs">
-              <div className="font-medium text-[#4F433D]">新增人设身份</div>
+            <form onSubmit={handleAdd} className="mt-4 space-y-2.5 border-t border-line-soft pt-4 text-xs">
+              <div className="font-medium text-ink-soft">新增人设身份</div>
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="扮演称呼（替换 {{user}}）"
-                className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-ink focus:border-accent focus:outline-none"
               />
               <textarea
                 rows={2}
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="外貌、性格、与角色的关系背景（注入 Zone 1 静态区）..."
-                className="w-full rounded-xl border border-[#E5DBD0] bg-[#FAF8F5] px-3 py-2 text-[#1F1A17] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2 text-ink focus:border-accent focus:outline-none"
               />
               <div className="flex items-center justify-between">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[#6B5E57]">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-subtle">
                   <input
                     type="checkbox"
                     checked={isDefault}
                     onChange={(e) => setIsDefault(e.target.checked)}
-                    className="accent-[var(--accent)]"
+                    className="accent-accent"
                   />
                   设为默认人设
                 </label>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-4 py-1.5 font-medium text-white hover:bg-[var(--accent-hover)]"
+                  className="inline-flex items-center gap-1 rounded-full bg-accent px-4 py-1.5 font-medium text-on-accent hover:bg-accent-hover"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   添加
